@@ -169,6 +169,9 @@ const SFX = {
   },
   play(name) {
     const n = { pull: () => [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.14, 'triangle', i * 0.07)),
+      rare: () => [523, 784, 1047].forEach((f, i) => this.tone(f, 0.16, 'triangle', i * 0.08, 0.07)),
+      epic: () => [392, 587, 784, 1175].forEach((f, i) => this.tone(f, 0.18, 'sine', i * 0.09, 0.07)),
+      legendary: () => [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.22, 'triangle', i * 0.1, 0.08)),
       win: () => [392, 523, 659, 784].forEach((f, i) => this.tone(f, 0.18, 'square', i * 0.09, 0.05)),
       lose: () => [330, 262, 196].forEach((f, i) => this.tone(f, 0.22, 'sawtooth', i * 0.12, 0.05)),
       hit: () => this.tone(180, 0.12, 'square', 0, 0.07, 0.4),
@@ -180,15 +183,27 @@ const SFX = {
     if (!this.on || !res) return;
     if (!res.ok) return this.play('err');
     const bs = (res.result && res.result.battle) || [];
-    if (cmd === 'pull') this.play('pull');
+    if (cmd === 'pull') {
+      const pulled = res.result?.pulled || [];
+      const best = ['legendary', 'epic', 'rare'].find((r) => pulled.some((s) => s.rarity === r));
+      this.play(best || 'pull');
+    }
     else if (bs.length) this.play(bs[bs.length - 1].victory ? 'win' : 'lose');
     else if (cmd.startsWith('battle_')) this.play('hit');
     else if (cmd !== 'state') this.play('ok');
   },
 };
 
+const MOTION = {
+  on: (() => { try { return localStorage.getItem('slimegacha.motion') !== 'off'; } catch (e) { return true; } })(),
+  reduced() { return !this.on || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); },
+  toggle() { this.on = !this.on; try { localStorage.setItem('slimegacha.motion', this.on ? 'on' : 'off'); } catch (e) { /* ignore */ } document.documentElement.classList.toggle('motion-off', !this.on); if (this.on) SFX.play('ok'); },
+  apply() { document.documentElement.classList.toggle('motion-off', !this.on); },
+};
+
 /* ---------------------------------------------------------------- persistence + api */
 const LS_BAK = 'slimegacha.save.bak', LS_PREV = 'slimegacha.save.prev', LS_DAMAGED = 'slimegacha.save.damaged';
+const LS_LEGACY = 'slimegacha.legacy';
 /* The save is written after every action; every five minutes the save it replaces is kept as a backup, so a damaged save can be rolled back. */
 /* The save is large (about 1 MB at 200 slimes), so it is written to storage at most every 3 seconds, and at once when the page is hidden or closed;
    S.lastSave always holds the newest one in memory. */
@@ -321,7 +336,7 @@ async function act(cmd, args = {}, opt = {}) {
     const b = res.result?.battle;
     if (!(b && b.length && !opt.noBattle)) (res.log || []).slice(0, 3).forEach((l) => toast(l.length > 140 ? l.slice(0, 137) + '…' : l));
     if (b && b.length && !opt.noBattle) S.modal = { type: 'battle', battles: b, title: opt.title || 'Battle report', summary: res.log };
-    if (res.result?.pulled) S.pull = res.result.pulled;
+    if (res.result?.pulled) { S.pull = res.result.pulled; S.pullAt = Date.now(); }
   } else toast(res.error || 'Something went wrong.', true);
   if (onCouncil()) await loadCouncil(false);
   render();
@@ -362,6 +377,53 @@ async function loadCouncil(rerender = true) {
   const r = await backend.call('council', {});
   if (r.ok) S.council = r.result;
   if (rerender) render();
+}
+
+function loadLegacy() { try { return JSON.parse(localStorage.getItem(LS_LEGACY) || '[]'); } catch (e) { return []; } }
+function pushLegacy(entry) { try { const a = loadLegacy(); a.unshift(entry); localStorage.setItem(LS_LEGACY, JSON.stringify(a.slice(0, 20))); } catch (e) { /* ignore */ } }
+function runSummary() {
+  const st = S.state; if (!st) return null;
+  const slimes = st.slimes || [];
+  const alive = slimes.filter((s) => s.state !== 'dead');
+  const dead = slimes.filter((s) => s.state === 'dead');
+  const top = [...alive].sort((a,b)=> (b.power||0)-(a.power||0) || b.level-a.level)[0];
+  const byRarity = {};
+  for (const s of slimes) byRarity[s.rarity] = (byRarity[s.rarity]||0)+1;
+  const ach = (st.achievements && st.achievements.unlocked) ? Object.keys(st.achievements.unlocked).length : (st.keeper?.achievements?.length || 0);
+  return {
+    at: Date.now(), day: (st.day||0)+1, tick: st.tick||0,
+    best_floor: st.best_floor || 0, slimes: slimes.length, alive: alive.length, dead: dead.length,
+    merged: st.sacrifices || 0, keeper_level: st.keeper?.level || 1,
+    achievements: ach, top: top ? { name: top.name, level: top.level, rarity: top.rarity, class_name: top.class_name } : null,
+    byRarity,
+  };
+}
+function retireModal() {
+  const sum = runSummary(); if (!sum) return '';
+  const legacy = loadLegacy();
+  const rar = ['legendary','epic','rare','uncommon','common'].filter((r)=>sum.byRarity[r]).map((r)=>`${r} ${sum.byRarity[r]}`).join(', ');
+  return `<div class="scrim" style="z-index:55" data-act="closemodal"></div><div class="modal" style="width:min(560px,94vw)"><header><h3 style="margin:0">📜 Colony Chronicle</h3><button class="btn small" data-act="closemodal">✕</button></header>
+    <div class="body stack">
+      <p class="mute">A snapshot of this playthrough. Retiring starts a fresh colony (your current save is backed up first).</p>
+      <div class="kv">
+        <div><b>${sum.day}</b><span>Day</span></div>
+        <div><b>${sum.best_floor}</b><span>Best floor</span></div>
+        <div><b>${sum.slimes}</b><span>Slimes</span></div>
+        <div><b>${sum.alive}</b><span>Alive</span></div>
+        <div><b>${sum.dead}</b><span>Fallen</span></div>
+        <div><b>${sum.merged}</b><span>Merged</span></div>
+        <div><b>${sum.keeper_level}</b><span>Keeper Lv</span></div>
+        <div><b>${sum.achievements}</b><span>Achievements</span></div>
+      </div>
+      ${sum.top ? `<div class="panel flat"><b>Champion:</b> ${esc(sum.top.name)} <span class="mute">Lv ${sum.top.level} ${esc(sum.top.class_name)} (${esc(sum.top.rarity)})</span></div>` : ''}
+      ${rar ? `<div class="mute">Roster by rarity: ${esc(rar)}</div>` : ''}
+      ${legacy.length ? `<details><summary class="mute">Past colonies (${legacy.length})</summary><div class="stack" style="margin-top:8px">${legacy.slice(0,5).map((r)=>`<div class="panel flat"><b>Day ${r.day}</b> · floor ${r.best_floor} · ${r.slimes} slimes · ${r.dead} fallen${r.top?` · champion ${esc(r.top.name)}`:''}</div>`).join('')}</div></details>` : ''}
+      <div class="row" style="margin-top:8px">
+        <button class="btn" data-act="export">⬇ Export save</button>
+        <button class="btn danger" data-act="retire_confirm">🗑 Retire & start new colony</button>
+      </div>
+      <small class="mute">Retiring keeps a local run history on this device and backs up your save before clearing it. Legacy bonuses/carryover can be layered on top of this later.</small>
+    </div></div>`;
 }
 const confirmThen = (msg, fn) => { if (window.confirm(msg)) fn(); };
 
@@ -438,6 +500,8 @@ function renderNow() {
   const fp = st.free_pull;
   const clk = st.clock;
   const stock = Object.entries(st.wallet).filter(([k, v]) => !CORE_RES.includes(k) && v > 0);
+  const tabChanged = S._renderedTab !== S.tab;
+  S._renderedTab = S.tab;
   app.innerHTML = `
   <header class="top">
     <button class="menubtn" data-act="menu" aria-label="Menu and settings" title="Menu and settings">${SLIME_MENU}</button>
@@ -449,6 +513,7 @@ function renderNow() {
       ${clk.mode === 'live' ? chip(`⏱ live ×${clk.rate_now}`, 'info') : ''}
       ${fp.available ? chip('🎁 free pull', 'ok') : ''}
       <button class="chip chipbtn" data-act="sound" aria-label="Sound effects" title="Sound effects on/off">${SFX.on ? '🔊' : '🔇'}</button>
+      <button class=\"chip chipbtn\" data-act=\"motion\" aria-label=\"Animations\" title=\"Animations on/off\">${MOTION.on ? '?' : '?'}</button>
       ${st.stress >= 0.1 ? chip(`😖 ${st.stress}`, 'bad') : ''}
     </div>
   </header>
@@ -457,7 +522,7 @@ function renderNow() {
   ${liveBar()}
   ${awayBar()}
   ${notices()}
-  <main>${tabContent()}</main>
+  <main class="${tabChanged && !MOTION.reduced() ? 'tab-enter' : ''}">${tabContent()}</main>
   ${clk.mode === 'turn' ? `<div class="timebar" role="group" aria-label="Pass time"><button data-act="wait" data-h="1">+1h</button><button data-act="wait" data-h="4">+4h</button><button data-act="wait" data-h="24">+1 day</button></div>` : ''}
   <section style="padding:0 16px 20px;max-width:1280px;margin:0 auto;width:100%"><details><summary class="mute">Event log</summary><div class="feed">${S.feed.map((l) => `<div>${esc(l)}</div>`).join('') || '<small>Nothing yet.</small>'}</div></details></section>
   ${S.sel && slimeById(S.sel) ? `<div class="scrim" data-act="closesel"></div>${drawer(slimeById(S.sel))}` : ''}
@@ -618,8 +683,8 @@ function welcome() {
         <label class="f">Seed <input type="text" data-ui="seed" placeholder="random" size="8"></label>
       </div>
       <button class="btn ${saved ? '' : 'primary'}" data-act="newgame">✨ New game</button>
-      <small class="mute">Backend: ${esc(S.backendName)} · saves live in this browser (and Export/Import in the ⋯ menu).</small>
-    </div></div>`;
+      ${(() => { const leg = loadLegacy(); if (!leg.length) return ''; const r = leg[0]; return `<div class="panel flat" style="margin-top:10px;text-align:left"><b>Last colony</b><div class="mute">Day ${r.day} · best floor ${r.best_floor} · ${r.slimes} slimes · ${r.dead} fallen${r.top ? ` · champion ${esc(r.top.name)}` : ''}</div>${leg.length>1?`<small class="mute">${leg.length} runs on record</small>`:''}</div>`; })()}
+      <small class="mute">Backend: ${esc(S.backendName)} · saves live in this browser (and Export/Import in the ☰ menu).</small></div></div>`;
 }
 
 /* ---------------------------------------------------------------- colony */
@@ -975,9 +1040,13 @@ function gacha() {
     <div class="row"><button class="btn small ${w.white_gel >= r.gel_merge ? 'primary' : ''}" data-act="merge_gel" data-n="1" ${w.white_gel >= r.gel_merge ? '' : 'disabled'}>${r.gel_merge} ⚪ → 1 🟣</button>
       <button class="btn small" data-act="merge_gel" data-n="10" ${w.white_gel >= r.gel_merge * 10 ? '' : 'disabled'}>${r.gel_merge * 10} ⚪ → 10 🟣</button>
       <button class="btn small" data-act="merge_gel" data-n="max" ${w.white_gel >= r.gel_merge ? '' : 'disabled'}>Fuse all possible</button></div></div>
-  ${S.pull ? `<div class="pull-grid">${S.pull.map((s, i) => `<div class="pull-card ${s.rarity}" style="animation-delay:${i * 90}ms">${avatar(s)}<div class="nm"><b>${esc(s.name)}</b></div>
+  ${S.pull ? (() => { const fresh = S.pullAt && (Date.now() - S.pullAt) < 8000 && !MOTION.reduced(); const best = ['legendary','epic','rare','uncommon','common'].find((r) => S.pull.some((s) => s.rarity === r)) || 'common';
+    return `<div class="pull-reveal ${fresh ? 'fresh' : ''} rarity-${best}">
+      <div class="row" style="justify-content:space-between;align-items:center;margin:8px 0 4px"><div><b>${fresh ? '✨ Summoned!' : 'Last summon'}</b> <span class="mute">${S.pull.length} slime${S.pull.length===1?'':'s'}</span>${best !== 'common' && best !== 'uncommon' ? ` ${chip(best, best)}` : ''}</div><button class="btn small" data-act="dismiss_pull">Dismiss</button></div>
+      ${fresh && (best === 'legendary' || best === 'epic') ? `<div class="pull-flash ${best}"></div>` : ''}
+      <div class="pull-grid">${S.pull.map((s, i) => `<div class="pull-card ${s.rarity} ${fresh ? 'reveal' : ''}" style="animation-delay:${fresh ? i * 110 : 0}ms">${fresh && (s.rarity === 'legendary' || s.rarity === 'epic') ? '<div class="pull-aura"></div>' : ''}${avatar(s)}<div class="nm"><b>${esc(s.name)}</b></div>
       <div class="sub mute">${esc(s.class_name)}</div><div>${stars(s.stars)}</div>${chip(s.rarity, s.rarity)}
-      <div class="sub mute">${s.traits.join(', ')}</div></div>`).join('')}</div>` : ''}`;
+      <div class="sub mute">${s.traits.join(', ')}</div></div>`).join('')}</div></div>`; })() : ''}`;
 }
 
 /* ---------------------------------------------------------------- parties */
@@ -2085,22 +2154,33 @@ const ARENA = {
     const key = b.units.map((u) => u.name).join('|');
     if (key !== this.prevKey) { this.prev = {}; this.prevKey = key; }
     const next = {}, delta = {};
-    b.units.forEach((u) => { const old = this.prev[u.i]; if (old != null && old.alive && u.hp !== old.hp) delta[u.i] = u.hp - old.hp; if (old != null && old.alive && !u.alive) delta[u.i] = delta[u.i] || -old.hp; next[u.i] = { hp: u.hp, alive: u.alive }; });
+    b.units.forEach((u) => {
+      const old = this.prev[u.i];
+      if (old != null && old.alive && u.hp !== old.hp) delta[u.i] = { d: u.hp - old.hp, prevHp: old.hp, prevMax: old.max_hp || u.max_hp };
+      if (old != null && old.alive && !u.alive && !delta[u.i]) delta[u.i] = { d: -old.hp, prevHp: old.hp, prevMax: old.max_hp || u.max_hp };
+      next[u.i] = { hp: u.hp, max_hp: u.max_hp, alive: u.alive };
+    });
     this.prev = next;
     return delta;
   },
   /* A compact card: the slime's own figure (a foe's emoji), name, row, HP bar and numbers, statuses. */
   unit(u, b, targetable, delta) {
     const acting = b.waiting === u.i, pct = u.max_hp ? Math.max(0, Math.min(100, 100 * u.hp / u.max_hp)) : 0;
-    const d = delta[u.i], sl = u.sid != null ? slimeById(u.sid) : null;
+    const info = delta[u.i];
+    const d = info ? info.d : 0;
+    const prevPct = info ? Math.max(0, Math.min(100, 100 * info.prevHp / (info.prevMax || u.max_hp || 1))) : null;
+    const sl = u.sid != null ? slimeById(u.sid) : null;
     const cls = ['unit', u.alive ? 'alive' : 'dead', acting ? 'acting' : '', targetable ? 'targetable' : '', u.side, d < 0 ? 'hit' : d > 0 ? 'healed' : ''].join(' ');
     const fig = sl ? avatar(sl, 'xs nobadge') : `<span class="foefig">${esc(u.emoji)}</span>`;
+    const ghost = (prevPct != null && Math.abs(prevPct - pct) > 0.5)
+      ? `<i class="ghost ${d < 0 ? 'dmg' : 'heal'}" style="width:${prevPct}%"></i>`
+      : '';
     return `<div class="${cls}" data-unit="${u.i}" ${targetable ? `data-act="battle_target" data-i="${u.i}"` : ''} title="${esc(u.name)} · ${u.row === 'back' ? 'back row' : 'front row'}">
       ${d ? `<span class="float ${d < 0 ? 'dmg' : 'heal'}">${d > 0 ? '+' : ''}${d}</span>` : ''}
-      <div class="uhead">${fig}<span class="uname">${esc(u.name)}</span>${u.element ? `<small class="uel">${EL_EMOJI[u.element] || esc(u.element)}</small>` : ''}<small class="urow">${u.row === 'back' ? '⬅' : '▶'}</small></div>
-      <div class="bar ${pct < 30 ? 'lvl-low' : pct < 60 ? 'lvl-mid' : 'lvl-ok'}"><i style="width:${pct}%"></i></div>
+      <div class="uhead">${fig}<span class="uname">${esc(u.name)}</span>${u.element ? `<small class="uel">${EL_EMOJI[u.element] || esc(u.element)}</small>` : ''}<small class="urow">${u.row === 'back' ? '⬇' : '⬆'}</small></div>
+      <div class="bar ${pct < 30 ? 'lvl-low' : pct < 60 ? 'lvl-mid' : 'lvl-ok'}">${ghost}<i class="fill" style="width:${pct}%"></i></div>
       ${this.pools(u)}
-      <div class="unum"><span>${u.hp}/${u.max_hp}</span><span class="ustat">${(u.status || []).map((x) => `<span>${esc(x)}</span>`).join('')}${u.guard ? '<span>🛡</span>' : ''}${u.poison ? `<span>☠${u.poison}</span>` : ''}${!u.alive ? '<span>💀</span>' : ''}${u.minion ? '<span>👻</span>' : ''}${u.alive && u.hungry ? `<span class="warnb" title="Hungry: food ${u.food}%">🍖</span>` : ''}${u.alive && u.tired ? `<span class="warnb" title="Tired: energy ${u.energy}%">😴</span>` : ''}</span></div></div>`;
+      <div class="unum"><span>${u.hp}/${u.max_hp}</span><span class="ustat">${(u.status || []).map((x) => `<span>${esc(x)}</span>`).join('')}${u.guard ? '<span>🛡</span>' : ''}${u.poison ? `<span>☠${u.poison}</span>` : ''}${!u.alive ? '<span>💀</span>' : ''}${u.minion ? '<span>👾</span>' : ''}${u.alive && u.hungry ? `<span class="warnb" title="Hungry: food ${u.food}%">🍖</span>` : ''}${u.alive && u.tired ? `<span class="warnb" title="Tired: energy ${u.energy}%">💤</span>` : ''}</span></div></div>`;
   },
   /* Three thin bars (stamina, mana, nature) and the action-point dots: what the fighter can still afford. */
   pools(u) {
@@ -2251,6 +2331,8 @@ function modalHtml() {
       <button class="btn" data-act="copy_save">📋 Copy save text</button>
       <label class="btn" style="display:block">⬆ Import save<input type="file" accept=".json,application/json" data-import hidden></label>
       ${playlogPanel()}
+      <h4 style="margin:6px 0 0">Playthrough</h4>
+      <button class="btn" data-act="retire_preview">📜 Retire colony (run summary)</button>
       <button class="btn danger" data-act="newgame2">🗑 Start a new colony</button>
       <small class="mute">Backend: ${esc(S.backendName)}. Your colony is saved automatically in this browser.</small></div></div>`;
   }
@@ -2329,7 +2411,9 @@ const A = {
   study_lib: (d) => act('study', { id: num(d.id), element: d.el }),
   lang: (d) => { I18N.set(d.c); document.documentElement.lang = I18N.lang; render(); },
   sound: () => { SFX.toggle(); render(); },
-  pull: (d) => { if (d.pay === 'purple_gel' && num(d.n) >= 10 && !window.confirm(`Spend ${S.state.rates.pull_cost * num(d.n) * (1 - S.state.rates.bulk_discount)} purple gel on ${d.n} pulls?`)) return; S.pull = null; return act('pull', { n: num(d.n), pay: d.pay }); },
+  motion: () => { MOTION.toggle(); render(); },
+  dismiss_pull: () => { S.pull = null; S.pullAt = 0; render(); },
+  pull: (d) => { if (d.pay === 'purple_gel' && num(d.n) >= 10 && !window.confirm(`Spend ${S.state.rates.pull_cost * num(d.n) * (1 - S.state.rates.bulk_discount)} purple gel on ${d.n} pulls?`)) return; S.pull = null; S.pullAt = 0; return act('pull', { n: num(d.n), pay: d.pay }); },
   party_fold: (d) => { S.state.parties.forEach((p) => { S.ui['pty_' + p.id] = d.open === '1'; }); render(); },
   party_create: () => act('party_create', { name: ui('pname', '') }).then(() => { S.ui.pname = ''; render(); }),
   party_add: (d) => { const id = num(ui('add_' + d.pid)); return id ? act('party_add', { pid: num(d.pid), id }) : toast('Choose a slime first.', true); },
@@ -2464,6 +2548,12 @@ const A = {
   merge_go: (d) => confirmThen(`Sacrifice ${d.dn} to feed ${d.tn}?\n\n${d.dn} is consumed for good (+${d.xp} XP for ${d.tn}).\nThe colony's morale will fall (about ${d.g} points in total), and repeated sacrifices compound.`,
     () => act('merge', { target: num(d.t), donor: num(d.d) })),
   newgame: () => { const prev = rawLocal(); if (prev) { try { localStorage.setItem(LS_PREV, prev); } catch (e) { /* full */ } } return act('new_game', { seed: ui('seed') ? num(ui('seed')) : null, party_size: num(ui('psize', 5), 5) }).then(() => { S.tab = 'colony'; S.sel = null; S.pull = null; render(); TOUR.start(); }); },
+  retire_preview: () => { S.modal = { type: 'retire' }; render(); },
+  retire_confirm: () => confirmThen('Retire this colony and start a new run?\n\nA run summary will be saved locally and your current save will be backed up before reset.', () => {
+    const sum = runSummary(); if (sum) pushLegacy(sum);
+    S.modal = null;
+    A.newgame();
+  }),
   newgame2: () => confirmThen('Abandon this colony and start over? The current save will be overwritten.', () => { S.modal = null; S.state = null; S.feed = []; render(); }),
   take_over: async () => { const save = loadLocal(); if (!save) return; let r; try { r = await backend.call('load', { save }); } catch (e) { r = { ok: false, error: e.message }; }
     if (r.ok) { S.otherTab = false; S.myAt = Date.now(); S.state = r.state; S.sel = null; render(); } else toast('Could not load the latest save: ' + r.error, true); },
@@ -2703,6 +2793,7 @@ document.addEventListener('click', async (e) => {
 });
 
 (async function boot() {
+  MOTION.apply();
   let lastMsg = Date.now(), started = Date.now();
   const msg = (t) => { lastMsg = Date.now(); const el = document.getElementById('boot-msg'); if (el) el.textContent = t; };
   const stuck = setInterval(() => {                       // nothing new for a while: say so, and offer the way out
