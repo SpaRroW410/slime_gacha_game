@@ -509,3 +509,5 @@ details.party[open] > summary.psum { padding-bottom: 8px; border-bottom: 1px sol
 .tiev { display: flex; flex-wrap: wrap; gap: 4px 12px; flex: 1; }
 .tiep { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .linkish.tie { display: inline-flex; align-items: center; gap: 4px; }
+.bigsvg { display: inline-block; position: relative; width: 150px; height: 150px; flex: none; } .bigsvg .slime-svg { width: 100%; height: 100%; display: block; }
+.bigsvg .ptag { position: absolute; right: -4px; top: 0; }

@@ -21,7 +21,7 @@ class TestRelationshipsView(unittest.TestCase):
         g.social.bonds[frozenset((a, c))] = 20
         g.social.bonds[frozenset((a, d))] = -25
         g.roster[d].parents = [a, b]
-        v = next(x for x in se.call("state")["state"]["slimes"] if x["id"] == a)
+        v = next(x for x in se.call("state", {"_sel": a})["state"]["slimes"] if x["id"] == a)      # (the open card gets the full view)
         self.assertEqual(v["relations"], [dict(other=b, kind="couple", since=0, mentor=None, bond=60)])
         self.assertEqual(v["near"], [dict(other=c, bond=20)])                  # no tie yet, growing close
         self.assertEqual(v["friction"], [dict(other=d, bond=-25)])
