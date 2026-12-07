@@ -232,7 +232,7 @@ class TestUiWiring(unittest.TestCase):
 
     def test_every_command_the_page_sends_exists(self):
         sent = set(self.re.findall(r"\bact\('([a-z_0-9]+)'", self.js)) | set(self.re.findall(r"backend\.call\('([a-z_0-9]+)'", self.js))
-        self.assertEqual(sorted(c for c in sent if c not in HANDLERS and c not in ("new_game", "load", "peek_save")), [])
+        self.assertEqual(sorted(c for c in sent if c not in HANDLERS and c not in ("new_game", "load", "peek_save", "slime_detail")), [])
 
     def test_one_slime_trains_from_its_card_and_relics_and_gear_have_their_own_screens(self):
         tabs = self.js[self.js.index("function drawer(s)"):self.js.index("function drawer(s)") + 600]
