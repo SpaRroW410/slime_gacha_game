@@ -2702,10 +2702,7 @@ class Game:
         s = self.slime(sid)
         if s.busy:
             raise InvalidAction(f"{s.name} is away ({s.in_dungeon or s.state}).")
-        slot = equipment.GEAR.get(key).slot
-        if slot in s.items:
-            self.unequip_item(sid, slot)
-        return self.inventory.equip(s, key)
+        return self.inventory.equip(s, key)              # gear and a relic share a slot: both are worn (they stack)
 
     def unequip(self, sid: int, slot: str) -> str:
         s = self.slime(sid)
@@ -3107,10 +3104,9 @@ class Game:
     def _auto_equip(self, s: Slime, log: List[str]) -> None:
         """A slime dresses itself from the vault / armory stock: fills empty slots, or swaps for a clearly better
         relic - but only while at least 34% of what you have ever held is left untouched."""
-        for slot in items_mod.SLOTS:
+        for slot in items_mod.SLOTS:                        # relics and gear are worn side by side: each is judged on its own
             cur, legacy = s.items.get(slot), s.gear.get(slot)
-            cur_score = self._relic_score(s, cur) if cur else (
-                sum(equipment.GEAR.get(legacy).stats.values()) if legacy else 0.0)
+            cur_score = self._relic_score(s, cur) if cur else 0.0
             best, best_sc = None, 0.0
             for it in self.vault.values():
                 if it.slot != slot or items_mod.can_wield(s, it):
@@ -3120,7 +3116,6 @@ class Game:
                     best, best_sc = it, sc
             if best and best_sc > cur_score * 1.25 and (cur is not None or self._relic_free()):
                 log.append("🎒 " + self.equip_item(s.id, best.uid).splitlines()[0])
-                continue
             worth = lambda k: sum(equipment.GEAR.get(k).stats.values())
             keys = [k for k in self.inventory.items if self.inventory.items[k] > 0 and equipment.GEAR.get(k).slot == slot and self._gear_free(k)]
             if keys:                                            # plain armory gear: fill the slot or take clearly better gear
@@ -3491,9 +3486,7 @@ class Game:
         else:
             del self.vault[uid]
         if it.slot in s.items:
-            self.unequip_item(sid, it.slot)
-        if it.slot in s.gear:
-            self.inventory.add(s.gear.pop(it.slot))
+            self.unequip_item(sid, it.slot)                 # a relic replaces the relic in its slot; the gear piece stays on
         s.items[it.slot] = it
         it.bond = 0
         forgot = self._learn_family(s, it.spec.family)
