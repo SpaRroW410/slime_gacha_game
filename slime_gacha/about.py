@@ -68,9 +68,17 @@ SECTIONS: List[Dict[str, object]] = [
 ROADMAP: List[Dict[str, object]] = [
     dict(id=1, group="Milestone", title="Playtest and balance to floor 100", status="in progress",
          text="A real play-through of the whole Descent (the Hollow to 50, the Deep Hollow to 100), then fix what it finds. The harness and report exist."),
-    dict(id=112, group="Web portals", title="Web-portal launch with gentle ads", status="planned",
-         text="Poki, CrazyGames, MSN Games and similar sites: a portal build with fast loading and saves that survive, opt-in rewarded ads, "
-              "ad breaks only at natural pauses and rarely, never in a fight or the tutorial, and the game unchanged if ads are blocked."),
+    dict(id=112, group="Web portals", title="Gentle ads: reward ads and small banners only", status="planned",
+         text="Opt-in reward ads (an extra free pull, a little gel, a faster upgrade; about 5 a day) and, where a portal allows, a thin bottom banner "
+              "and a top-right banner on wide screens. Never an ad that interrupts: none after a dungeon, a fight or a pull."),
+    dict(id=119, group="Web portals", title="Portal builds and a fast start", status="planned",
+         text="One build per portal, a loading screen with progress, the game shown before Python is ready, saves that survive, under 5 MB."),
+    dict(id=120, group="Web portals", title="CrazyGames launch", status="planned",
+         text="Reward ads and the two small banners through CrazyGames' own SDK; listing, age rating and their review."),
+    dict(id=121, group="Web portals", title="Poki launch", status="planned",
+         text="Reward ads only (Poki allows no other ads in a game); ask Poki first whether a game without ad breaks is accepted."),
+    dict(id=122, group="Web portals", title="MSN Games and other portals", status="planned",
+         text="Through a distributor such as Playgama (MSN and many other sites), with the same gentle-ad rules."),
     dict(id=113, group="Avatars and checks", title="SVG avatar everywhere it fits", status="planned",
          text="The layered SVG slime on the pull reveal, the Memorial and party faces, with a light version for lists."),
     dict(id=114, group="Avatars and checks", title="SVG avatar polish", status="planned",
@@ -97,8 +105,8 @@ ROADMAP: List[Dict[str, object]] = [
 
 
 # The one-line note shown once after an update (the page remembers the id it has shown). Change id and text with each release.
-WHATS_NEW = dict(id="2026-11-26-hunt-together",
-                 text="A slime that wants to make friends now asks the other to go hunting together. If the other says yes, you get a request and can send them both out at once, even from different parties; they grow closer. If it says no, the asker is hurt and they drift apart a little. Also recently: slimes train and study by themselves (with a gel allowance you set in the menu), rivals ask for sparring matches, and slimes ask for posts they have a knack for.")
+WHATS_NEW = dict(id="2026-12-09-gear-and-relics",
+                 text="Fixed: a slime now wears a gear piece and a relic in the same slot at the same time, as the Guide always said; equipping one no longer takes the other off, and slimes on autonomy no longer swap them back and forth. Also recently: Gloop Pit sessions of up to 36 runs (about a day at home), fights that train a little fighting style, and party hunts that go to the zone you pick.")
 
 
 def build() -> Dict[str, object]:

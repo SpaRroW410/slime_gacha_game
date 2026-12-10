@@ -23,8 +23,8 @@ As of 27 October 2026:
   what GitHub Pages serves. The next pull request (troublemakers and the Keeper's shadow, task 66) is open.
 - **Checks:** the unit tests pass (`python3 -m unittest discover -s tests`); 20 of 20 behaviour targets on 3 seeds
   (`python3 tools/minds_sim.py --seeds 3 --check`); playtest smoothness 0.129 against a 0.22 limit; balance report unchanged.
-- **Next:** the real descent to floor 100 (task 1), then the web-portal launch with gentle ads (task 112). The Android / iOS
-  apps (tasks 48-52) come later.
+- **Next:** the real descent to floor 100 (task 1), then the web-portal launch (tasks 112 and 119-122: opt-in reward ads and small
+  banners only, CrazyGames first). The Android / iOS apps (tasks 48-52) come later.
 - **Keeping this file current:** tick tasks here when they ship (the About tab's roadmap must list exactly the open ones - a test
   checks it), add a milestone line, and run `python3 tools/changelog.py` to refresh § 8.
 
@@ -36,19 +36,23 @@ As of 27 October 2026:
   Re-run on the current code (equal star levels, formations, one-day sessions): floor 50 needs level 57 / 50 / 41 / 31 / 25 for common / uncommon / rare / epic / legendary, ~130-186 real hours at x3; smoothness 0.132 (limit 0.22).
   *Done when:* the real descent to floor 50 has been played through (with gear, elements, scouting) and the follow-ups below are closed. Left: extend the harness (or a hand playthrough) to gear, relics, elements and potions. For the hand playthrough, Menu > Playtest recorder (off by default) writes every fight and trip event into the save; Export playtest log gives a .json file to share.
 
-### Web portals — launch on Poki, CrazyGames, MSN Games and similar sites, with gentle ads
+### Web portals — CrazyGames, Poki, MSN Games and similar sites; opt-in reward ads and small banners only
 
-- [ ] **112. Web-portal edition with gentle ads** — publish the browser game on web-game portals (Poki, CrazyGames, MSN Games, GameDistribution and others like them) before any app store, earning from ads that never get in the way.
-  - **Portal build:** one build per portal from `tools/build_web.py`, with that portal's SDK, running inside its iframe. It must load fast enough for the portal's rules: Pyodide is heavy, so show a loading screen with progress, then cache the runtime. Pause the clock and sound when the tab is hidden; report loading, gameplay start and gameplay stop events to the portal.
-  - **Saves:** keep the on-device save inside the portal's iframe, use the portal's cloud save where one exists, and keep save export and import.
-  - **Gentle ads, rules first:**
-    - Rewarded ads are opt-in only: the player chooses to watch one for a small bonus (an extra free pull, a little gel, faster brewing) and can always ignore the button.
-    - Ad breaks come only at natural pauses (back home from a Descent trip or a long wave session, after a day ends in turn mode), at most one every several minutes, and never in the first minutes of play.
-    - Never an ad during a fight, the tutorial, a pull animation or a confirm dialog, and never a banner over the play area.
-    - If ads fail or are blocked, the game plays exactly the same; nothing is locked behind an ad.
-    - A frequency cap and the break points live in one config, so they can be tuned per portal.
-  - **Submission:** each portal's listing (thumbnails, short description, controls), age rating, the gacha odds screen and privacy wording, then submit and follow up on each portal's QA feedback.
-  - *Done when:* the game is live on at least two portals, the ad rules above hold in a play session (checked by hand and by a test of the ad-break scheduler), and offline play without ads still works.
+Decided (December 2026): **no forced ads ever** (no ad breaks after a dungeon, a fight, a pull or on opening the game);
+**opt-in reward ads** everywhere; **small banners** (a thin bottom bar, and the top-right margin on wide desktops) only where the
+portal allows our own banners through its SDK. **Poki gets reward ads only** (its rules forbid other ads inside the game; Poki shows
+its own ads around the game). **No own website or domain for now.** Measured download today: about 6 MB compressed (Pyodide 3.0 MB,
+Python library 2.3 MB, game 0.35 MB, interface under 0.3 MB), under the portals' 8 MB target.
+
+- [ ] **112. The ad module and the gentle-ad rules** — one `web/ads.js` behind a single interface (show a reward ad, show / hide a banner, loading finished, gameplay start / stop), with an adapter per portal and "none" for the offline edition.
+  - **Reward ads, opt-in only:** a small "📺 Watch an ad for ..." button the player can always ignore, about 5 a day in all: one extra free pull a day, a little white gel (~25) a few times a day, halve the time left on one building upgrade or brew. Everything stays earnable without ads; an ad blocker or a failed ad changes nothing (no reward, no penalty).
+  - **Banners (where allowed):** a thin bottom strip below the time buttons (320x50 phone, 728x90 desktop) with its space reserved so it never covers a button, and on wide desktops only a slot in the empty top-right margin. Both hide during fights led by hand, open windows and the tutorial.
+  - **Never:** interstitials / commercial breaks, ads with sound, ads on dungeon results, pulls or start-up.
+  - *Done when:* a test checks the caps and that no code path shows an unrequested ad; checked by hand at phone and desktop sizes with ads on, off and blocked.
+- [ ] **119. Portal builds and a fast start** — `tools/build_web.py --portal crazygames|poki|playgama` adds that portal's SDK and adapter and drops outgoing links where a portal requires it; a loading screen with progress, the interface shown before Python is ready, the runtime cached; the clock and sound pause when the tab is hidden; saves stay in the browser (plus the portal's cloud save where offered) with Export / Import kept. Trim unused parts of the Python library to get under 5 MB.  *Done when:* each portal build loads in its iframe, passes its SDK checks, and the download is measured under 5 MB.
+- [ ] **120. CrazyGames launch** — SDK v3: reward ads and the two banners; no midgame ads. Listing, thumbnails, age rating, the odds screen and privacy wording; their QA tool, then submission and their feedback.  *Done when:* live on CrazyGames.
+- [ ] **121. Poki launch** — reward ads only (`rewardedBreak`), gameplay start / stop events, no banners of our own. Ask Poki first whether a game without commercial breaks is accepted; if not, decide then whether to skip Poki.  *Done when:* live on Poki, or the decision to skip it is recorded.
+- [ ] **122. MSN Games and other portals** — through a distributor (Playgama Bridge lists MSN and many other sites; GameDistribution as an alternative), with the same rules: reward ads and small banners only where the platform allows them.  *Done when:* live on MSN Games or one more portal.
 
 ### Avatars and checks (left over from the avatar and performance sessions)
 
@@ -824,7 +828,7 @@ Every commit since the first, oldest first, grouped by the pull request (or dire
 
 <!-- changelog:start -->
 
-233 commits, oldest first. Generated by `python3 tools/changelog.py` at `5206865`.
+238 commits, oldest first. Generated by `python3 tools/changelog.py` at `1f8f564`.
 
 ### Straight to the main line (2026-10-10)
 
@@ -1164,10 +1168,18 @@ Every commit since the first, oldest first, grouped by the pull request (or dire
 - `817e926` 2026-11-26 — A Gloop Pit session can last a whole day at home
 - `434b9a5` 2026-11-26 — Commit history in ROADMAP.md includes the day-long Pit session
 
-### Pull request #36 (merged 2026-12-07)
+### Straight to the main line (2026-12-09)
+
+- `825fb1a` 2026-12-09 — Fix: a slime wears a gear piece and a relic in the same slot
+- `be7abf8` 2026-12-09 — Roadmap: the web-portal launch as tasks 112-116, reward ads and small banners only
+- `ac10045` 2026-12-09 — Commit history in ROADMAP.md includes the gear fix and the portal tasks
+
+### Merge without a pull request number: Merge main: portal tasks renumbered to 112 and 119-122 beside the avatar and check tasks 113-118 (merged 2026-12-10)
 
 - `8c4bda0` 2026-12-07 — Performance: slim slime views (the open card gets the full one), no save in read-only replies, lazy compact roster; remove stray preview pages
 - `46c2e3e` 2026-12-07 — Slime card uses the layered SVG avatar (face from mood and feelings; evolution, hybrid, capstone and mastery marks)
 - `dd46d39` 2026-12-07 — Wiring test knows slime_detail; refresh the commit history
+- `7e5ef2a` 2026-12-07 — Roadmap: add the leftover avatar, check and store tasks (113-118) and update task 48
+- `c0a0ecf` 2026-12-08 — Add colony chronicles and summon effects
 
 <!-- changelog:end -->

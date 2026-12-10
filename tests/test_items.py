@@ -325,5 +325,43 @@ class TestAdventure(unittest.TestCase):
         self.assertLess(it.durability, before)
 
 
+class TestGearAndRelicTogether(unittest.TestCase):
+    """A slime wears one gear piece AND one relic in each slot (weapon, armor, charm); equipping one never takes the other off."""
+    def _setup(self):
+        from slime_gacha import equipment, items as items_mod
+        from slime_gacha.game import Game
+        g = Game(12)
+        g.wallet.add_many({"white_gel": 5000, "essence": 500})
+        s = g.gacha.make_slime("rare", "barbarian", stars=3)
+        g.roster[s.id] = s
+        it = g.new_item(rarity="common")
+        while items_mod.can_wield(s, it):                  # a relic this barbarian may wield
+            it = g.new_item(rarity="common")
+        key = next(k for k in equipment.GEAR.keys() if equipment.GEAR.get(k).slot == it.slot and equipment.GEAR.get(k).tier == 1)
+        g.inventory.add(key)
+        return g, s, it, key
+
+    def test_both_stay_on_whichever_comes_first(self):
+        g, s, it, key = self._setup()
+        before = dict(s.max_stats())
+        g.equip(s.id, key)
+        g.equip_item(s.id, it.uid)
+        self.assertEqual((s.gear.get(it.slot), s.items.get(it.slot)), (key, it))
+        g.unequip(s.id, it.slot)
+        g.equip(s.id, key)                                   # gear again: the relic stays on
+        self.assertIs(s.items.get(it.slot), it)
+        self.assertEqual(s.gear.get(it.slot), key)
+        after = s.max_stats()
+        self.assertGreater(sum(after.values()), sum(before.values()))   # both count
+
+    def test_autonomy_does_not_trade_one_for_the_other(self):
+        g, s, it, key = self._setup()
+        g.equip(s.id, key)
+        g.equip_item(s.id, it.uid)
+        for _ in range(3):
+            g._auto_equip(s, [])
+        self.assertEqual((s.gear.get(it.slot), s.items.get(it.slot)), (key, it))
+
+
 if __name__ == "__main__":
     unittest.main()
