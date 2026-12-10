@@ -235,7 +235,7 @@ class TestUiWiring(unittest.TestCase):
         self.assertEqual(sorted(c for c in sent if c not in HANDLERS and c not in ("new_game", "load", "peek_save", "slime_detail")), [])
 
     def test_one_slime_trains_from_its_card_and_relics_and_gear_have_their_own_screens(self):
-        tabs = self.js[self.js.index("function drawer(s)"):self.js.index("function drawer(s)") + 600]
+        tabs = self.js[self.js.index("function drawer(s)"):self.js.index("function dOverview(")]
         self.assertIn("['train', 'Train']", tabs)
         for act in ("drill_me", "spar_me", "learn_me", "study"):              # the Train tab drills, spars, studies and learns
             self.assertIn(f'data-act="{act}"', self.js[self.js.index("function dTrain("):self.js.index("function dMind(")])
@@ -283,6 +283,23 @@ class TestServer(unittest.TestCase):
         finally:
             srv.shutdown()
             srv.server_close()
+
+
+class TestOpenCardSurvivesBackgroundCalls(unittest.TestCase):
+    """The open slime card keeps its full view through calls that do not name it (the live clock's background sync): it
+    used to fall back to the short view, and the card sat on 'Loading...' until the page was reloaded."""
+    def test_sync_without_the_marker_keeps_the_open_card_full(self):
+        se = Session()
+        se.call("new_game", {})
+        se.game.wallet.add("white_gel", 500)
+        se.game.pull(3, "white_gel")
+        sid = se.game.slimes()[0].id
+        r = se.call("state", {"_sel": sid})
+        card = lambda r: next(v for v in r["state"]["slimes"] if v["id"] == sid)
+        self.assertTrue(card(r)["detail"])
+        self.assertTrue(card(se.call("sync", {}))["detail"])               # no marker: the open card stays full
+        self.assertTrue(card(se.call("state", {}))["detail"])
+        self.assertFalse(card(se.call("state", {"_sel": None}))["detail"])  # the card was closed
 
 
 if __name__ == "__main__":

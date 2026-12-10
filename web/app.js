@@ -41,8 +41,9 @@ const slimeById = (id) => S.state.slimes.find((s) => s.id === id);
    server then keeps it in every reply (the client tells it which card is open). */
 async function needDetail(id) {
   const s = slimeById(id);
-  if (!s || s.detail !== false || !backend) return;
-  let r; try { r = await backend.call('slime_detail', { id }); } catch (e) { return; }
+  if (!s || s.detail !== false || !backend || needDetail.busy === id) return;
+  needDetail.busy = id;                                  // one fetch at a time per card
+  let r; try { r = await backend.call('slime_detail', { id }); } catch (e) { r = null; } finally { needDetail.busy = null; }
   if (!r || !r.ok || S.sel !== id) return;
   const i = S.state.slimes.findIndex((x) => x.id === id);
   if (i >= 0) { S.state.slimes[i] = { ...r.result.slime, detail: true }; render(); }
@@ -757,7 +758,10 @@ function card(s) {
 }
 
 function drawer(s) {
-  if (s.detail === false) return '<div class="drawer"><p class="mute" style="padding:16px">Loading…</p></div>';
+  if (s.detail === false) {                              // only the short view is here: fetch the full one (again if a reply replaced it)
+    setTimeout(() => needDetail(s.id), 0);
+    return `<aside class="drawer"><div class="row between"><h2 style="margin:0">${esc(s.name)}</h2><button class="btn small" data-act="closesel">✕</button></div><p class="mute" style="padding:16px">Loading…</p></aside>`;
+  }
   const st = S.state;
   const free = !s.busy;
   const inDun = DUNGEON_KINDS.includes(s.in_dungeon);
@@ -2640,7 +2644,7 @@ async function syncLive(force = false) {
   if (!force && el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return;
   S.syncing = true;
   let r;
-  try { r = await backend.call('sync', {}); } catch (e) { return; } finally { S.syncing = false; }
+  try { r = await backend.call('sync', { _sel: S.sel }); } catch (e) { return; } finally { S.syncing = false; }
   if (!r || !r.ok || S.busy) return;
   const moved = r.state.tick !== S.state.tick;
   S.state = r.state;
