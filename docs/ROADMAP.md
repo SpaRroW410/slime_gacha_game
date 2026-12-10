@@ -23,7 +23,7 @@ As of 27 October 2026:
   what GitHub Pages serves. The next pull request (troublemakers and the Keeper's shadow, task 66) is open.
 - **Checks:** the unit tests pass (`python3 -m unittest discover -s tests`); 20 of 20 behaviour targets on 3 seeds
   (`python3 tools/minds_sim.py --seeds 3 --check`); playtest smoothness 0.129 against a 0.22 limit; balance report unchanged.
-- **Next:** the real descent to floor 100 (task 1), then the web-portal launch (tasks 112-116: opt-in reward ads and small
+- **Next:** the real descent to floor 100 (task 1), then the web-portal launch (tasks 112 and 119-122: opt-in reward ads and small
   banners only, CrazyGames first). The Android / iOS apps (tasks 48-52) come later.
 - **Keeping this file current:** tick tasks here when they ship (the About tab's roadmap must list exactly the open ones - a test
   checks it), add a milestone line, and run `python3 tools/changelog.py` to refresh § 8.
@@ -49,14 +49,23 @@ Python library 2.3 MB, game 0.35 MB, interface under 0.3 MB), under the portals'
   - **Banners (where allowed):** a thin bottom strip below the time buttons (320x50 phone, 728x90 desktop) with its space reserved so it never covers a button, and on wide desktops only a slot in the empty top-right margin. Both hide during fights led by hand, open windows and the tutorial.
   - **Never:** interstitials / commercial breaks, ads with sound, ads on dungeon results, pulls or start-up.
   - *Done when:* a test checks the caps and that no code path shows an unrequested ad; checked by hand at phone and desktop sizes with ads on, off and blocked.
-- [ ] **113. Portal builds and a fast start** — `tools/build_web.py --portal crazygames|poki|playgama` adds that portal's SDK and adapter and drops outgoing links where a portal requires it; a loading screen with progress, the interface shown before Python is ready, the runtime cached; the clock and sound pause when the tab is hidden; saves stay in the browser (plus the portal's cloud save where offered) with Export / Import kept. Trim unused parts of the Python library to get under 5 MB.  *Done when:* each portal build loads in its iframe, passes its SDK checks, and the download is measured under 5 MB.
-- [ ] **114. CrazyGames launch** — SDK v3: reward ads and the two banners; no midgame ads. Listing, thumbnails, age rating, the odds screen and privacy wording; their QA tool, then submission and their feedback.  *Done when:* live on CrazyGames.
-- [ ] **115. Poki launch** — reward ads only (`rewardedBreak`), gameplay start / stop events, no banners of our own. Ask Poki first whether a game without commercial breaks is accepted; if not, decide then whether to skip Poki.  *Done when:* live on Poki, or the decision to skip it is recorded.
-- [ ] **116. MSN Games and other portals** — through a distributor (Playgama Bridge lists MSN and many other sites; GameDistribution as an alternative), with the same rules: reward ads and small banners only where the platform allows them.  *Done when:* live on MSN Games or one more portal.
+- [ ] **119. Portal builds and a fast start** — `tools/build_web.py --portal crazygames|poki|playgama` adds that portal's SDK and adapter and drops outgoing links where a portal requires it; a loading screen with progress, the interface shown before Python is ready, the runtime cached; the clock and sound pause when the tab is hidden; saves stay in the browser (plus the portal's cloud save where offered) with Export / Import kept. Trim unused parts of the Python library to get under 5 MB.  *Done when:* each portal build loads in its iframe, passes its SDK checks, and the download is measured under 5 MB.
+- [ ] **120. CrazyGames launch** — SDK v3: reward ads and the two banners; no midgame ads. Listing, thumbnails, age rating, the odds screen and privacy wording; their QA tool, then submission and their feedback.  *Done when:* live on CrazyGames.
+- [ ] **121. Poki launch** — reward ads only (`rewardedBreak`), gameplay start / stop events, no banners of our own. Ask Poki first whether a game without commercial breaks is accepted; if not, decide then whether to skip Poki.  *Done when:* live on Poki, or the decision to skip it is recorded.
+- [ ] **122. MSN Games and other portals** — through a distributor (Playgama Bridge lists MSN and many other sites; GameDistribution as an alternative), with the same rules: reward ads and small banners only where the platform allows them.  *Done when:* live on MSN Games or one more portal.
+
+### Avatars and checks (left over from the avatar and performance sessions)
+
+- [ ] **113. SVG avatar everywhere it fits** — the layered SVG slime (`web/avatar-svg.js`) is on the slime card only. Next: the pull reveal, the Memorial Pond and party faces, plus a light version for lists (no filters, no animation) so a colony of 200 stays smooth on a phone. Decide per size which avatar to use.  *Done when:* the pull reveal and the Memorial use the SVG and lists use the light version, with a size/speed check on a 200-slime colony.
+- [ ] **114. SVG avatar polish** — the hybrid's second class adds its hat feature (only its weapon and colour show today); more faces (fear, pride, joy, determination) beyond the five now; optional gentle motion; look at hybrids, capstones and the two mastery stars on real cards; classes from mods get a generic SVG instead of the small avatar.  *Done when:* each of the 20 hybrids and every feeling that has a face looks right on a card, checked in a browser.
+- [ ] **115. Verify the leave-party request** — a player granted a slime's request to leave its party and reported the slime then seemed to vanish from the colony. It could not be reproduced on the old request code (the slime stayed in the colony, idle, outside the party), and `main`'s requests were rewritten since. Re-check on the current code: grant such a request and confirm the slime shows in the Colony tab, the party shows its real size, and the party can still go out (or says why not).  *Done when:* a test covers it and a hand check in the browser matches.
+- [ ] **116. Phone checks** — typing and scroll behaviour with a real phone keyboard (the fix that keeps scroll positions and the typing box was only tried in a desktop browser at 375 px), the fixed time bar, and the card opening on an iPhone and an Android phone.  *Done when:* checked on both and any fault fixed.
+- [ ] **117. Store checklist document** — a one-page checklist for the app stores: age-rating answers, privacy labels, listing text and screenshots, the odds screen, and the TestFlight and Play internal-test steps. Feeds task 50.  *Done when:* the document exists in `docs/` and task 50 links to it.
+- [ ] **118. Keep the Pit relevant late** — the balance report showed strong late parties clear Pit waves in about one round even far above their level. If the Pit should stay a test, scale `dungeon.grind_level` with depth; otherwise record that it is a pure XP farm by design.  *Done when:* decided and, if changed, `tools/balance.py` shows the Pit still matters at the top.
 
 ### Later: Android and iOS (phase 2) — Capacitor route, from the QA and mobile planning report
 
-- [ ] **48. Mobile M2: performance** — engine hot spots, smaller replies, in-place page updates, lazy rosters, startup measured on low-end phones.  *Done when:* Pyodide startup and big-colony turns are acceptable on a 2 GB Android phone and an iPhone SE.
+- [ ] **48. Mobile M2: performance** — engine hot spots (+1 day at 250 slimes: 11 s → 0.7 s), slim slime views (the open card fetches its full view), no save in read-only replies and a lazy compact roster are done (PR #36). Still to do: in-place page updates (every render rebuilds the page; scroll and typing are kept) and startup and big-colony turns timed on real low-end phones.  *Done when:* Pyodide startup and big-colony turns are acceptable on a 2 GB Android phone and an iPhone SE.
 - [ ] **49. Mobile M3: Capacitor shell** — native storage with atomic writes and rotating checksummed backups, lifecycle (save on pause, stop timers), store builds.  *Done when:* builds run on iOS and Android with safe saves.
 - [ ] **50. Mobile M4: store prep and compliance** — odds screen, age-rating answers, privacy labels, listings, regional rules.  *Done when:* TestFlight and Play internal testing builds are submitted.
 - [ ] **51. Mobile M5 (optional): monetization decision** — will real money buy gacha currency? If yes: server-side economy and receipts; if no: stay on-device.  *Done when:* the decision is made and recorded.
@@ -819,7 +828,7 @@ Every commit since the first, oldest first, grouped by the pull request (or dire
 
 <!-- changelog:start -->
 
-232 commits, oldest first. Generated by `python3 tools/changelog.py` at `be7abf8`.
+233 commits, oldest first. Generated by `python3 tools/changelog.py` at `5206865`.
 
 ### Straight to the main line (2026-10-10)
 
@@ -1159,9 +1168,10 @@ Every commit since the first, oldest first, grouped by the pull request (or dire
 - `817e926` 2026-11-26 — A Gloop Pit session can last a whole day at home
 - `434b9a5` 2026-11-26 — Commit history in ROADMAP.md includes the day-long Pit session
 
-### Not merged yet: branch `claude/elegant-meitner-beippt`
+### Pull request #36 (merged 2026-12-07)
 
-- `825fb1a` 2026-12-09 — Fix: a slime wears a gear piece and a relic in the same slot
-- `be7abf8` 2026-12-09 — Roadmap: the web-portal launch as tasks 112-116, reward ads and small banners only
+- `8c4bda0` 2026-12-07 — Performance: slim slime views (the open card gets the full one), no save in read-only replies, lazy compact roster; remove stray preview pages
+- `46c2e3e` 2026-12-07 — Slime card uses the layered SVG avatar (face from mood and feelings; evolution, hybrid, capstone and mastery marks)
+- `dd46d39` 2026-12-07 — Wiring test knows slime_detail; refresh the commit history
 
 <!-- changelog:end -->
