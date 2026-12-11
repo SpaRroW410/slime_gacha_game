@@ -1338,9 +1338,10 @@ class Session:
 
     def call(self, cmd: str, args: Optional[dict] = None) -> dict:
         args = dict(args or {})
-        sel = args.pop("_sel", None)                       # the slime whose card is open: it gets the full view in the state
-        if self.game is not None:
-            self.game.detail_id = sel
+        if "_sel" in args:                                 # the slime whose card is open: it gets the full view in the state.
+            sel = args.pop("_sel")                         # A call that does not say (a background sync, a lookup) keeps the
+            if self.game is not None:                      # card that is open, so it never falls back to the short view
+                self.game.detail_id = sel
         try:
             if cmd == "slime_detail":                      # one slime's full view, without the rest of the state
                 if self.game is None:
