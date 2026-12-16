@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+  <!-- The colony at night (dark mode): a moon, stars, fireflies, the Gacha Well glowing faintly purple, sleeping slimes.
+       Muted on purpose so the slime rows in front stay easy to read. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a1626"/><stop offset=".6" stop-color="#1c1a1f"/><stop offset="1" stop-color="#191612"/>
+    </linearGradient>
+    <radialGradient id="moon" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#f4e8c8" stop-opacity=".35"/><stop offset="1" stop-color="#f4e8c8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="fly" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/>
+    </radialGradient>
+    <g id="slime"><path d="M0 -22c-15 0-25 11-25 23 0 8 6 11 25 11s25-3 25-11C25 -11 15 -22 0 -22z"/>
+      <path d="M-12 -4q4 3 8 0M4 -4q4 3 8 0" stroke="#1a1612" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <g fill="#f4e8c8">
+    <circle cx="140" cy="90" r="1.6"/><circle cx="320" cy="160" r="1.2"/><circle cx="470" cy="70" r="1.8"/><circle cx="610" cy="200" r="1.2"/>
+    <circle cx="760" cy="110" r="1.5"/><circle cx="930" cy="60" r="1.2"/><circle cx="1040" cy="190" r="1.7"/><circle cx="1180" cy="90" r="1.2"/>
+    <circle cx="1450" cy="230" r="1.4"/><circle cx="1540" cy="80" r="1.2"/><circle cx="260" cy="300" r="1.1"/><circle cx="860" cy="300" r="1.1"/>
+  </g>
+  <circle cx="1320" cy="150" r="170" fill="url(#moon)"/>
+  <circle cx="1320" cy="150" r="46" fill="#efe2bf" opacity=".85"/>
+  <circle cx="1336" cy="140" r="40" fill="#1a1626" opacity=".9"/>
+  <!-- far hills and the Well -->
+  <path d="M0 560C180 470 330 500 470 530S760 470 900 500s300 40 420 0 230-30 280-10V900H0z" fill="#252a24"/>
+  <g transform="translate(1180 492)">
+    <rect x="-34" y="-6" width="68" height="34" rx="6" fill="#3a352d"/>
+    <rect x="-30" y="-56" width="5" height="52" fill="#4a3e31"/><rect x="25" y="-56" width="5" height="52" fill="#4a3e31"/>
+    <path d="M-44 -54L0 -82L44 -54z" fill="#4d3530"/>
+    <circle cx="0" cy="-30" r="16" fill="#b58cff" opacity=".18"/><circle cx="0" cy="-30" r="6" fill="#b58cff" opacity=".55"/>
+  </g>
+  <path d="M0 640C150 590 300 600 430 625s250 10 380-20 280-30 420 5 260 20 370 0V900H0z" fill="#212720"/>
+  <!-- pond with the moon in it -->
+  <ellipse cx="560" cy="742" rx="190" ry="42" fill="#1d2a30"/>
+  <ellipse cx="610" cy="740" rx="26" ry="5" fill="#efe2bf" opacity=".25"/>
+  <path d="M0 760C220 720 380 760 560 790s400 0 600-30 330-10 440 10V900H0z" fill="#1d221c"/>
+  <!-- sleeping slimes -->
+  <use href="#slime" transform="translate(300 776) scale(1.1)" fill="#3f6b55"/>
+  <use href="#slime" transform="translate(360 788) scale(.75)" fill="#6d6040"/>
+  <use href="#slime" transform="translate(1080 808) scale(1.25)" fill="#6b4a45"/>
+  <use href="#slime" transform="translate(1160 815) scale(.7)" fill="#3d5470"/>
+  <!-- fireflies -->
+  <g opacity=".8">
+    <circle cx="240" cy="700" r="9" fill="url(#fly)"/><circle cx="420" cy="660" r="7" fill="url(#fly)"/><circle cx="820" cy="720" r="8" fill="url(#fly)"/>
+    <circle cx="990" cy="690" r="6" fill="url(#fly)"/><circle cx="1240" cy="740" r="9" fill="url(#fly)"/><circle cx="1420" cy="700" r="7" fill="url(#fly)"/>
+  </g>
+</svg>

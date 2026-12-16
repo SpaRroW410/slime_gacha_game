@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+  <!-- A cozy day over the colony: soft sky, sun, clouds, hills, the Gacha Well, a pond and a few slimes. Pastel on purpose:
+       it sits behind the slime rows and must never fight them for attention. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fdf1dc"/><stop offset=".55" stop-color="#fbf0de"/><stop offset="1" stop-color="#f4ead2"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffe3a3"/><stop offset=".6" stop-color="#ffe9b9" stop-opacity=".7"/><stop offset="1" stop-color="#fff2d6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pond" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bfe0e4"/><stop offset="1" stop-color="#a9d3da"/>
+    </linearGradient>
+    <g id="slime"><path d="M0 -26c-17 0-28 13-28 27 0 9 7 13 28 13s28-4 28-13C28 -13 17 -26 0 -26z"/>
+      <circle cx="-9" cy="-6" r="3.2" fill="#3b3a35"/><circle cx="9" cy="-6" r="3.2" fill="#3b3a35"/>
+      <path d="M-6 3q6 5 12 0" stroke="#3b3a35" stroke-width="2.2" fill="none" stroke-linecap="round"/></g>
+    <g id="tree"><rect x="-6" y="-10" width="12" height="46" rx="4" fill="#c9a77d"/>
+      <circle cx="0" cy="-34" r="34" fill="#a9cf9a"/><circle cx="-22" cy="-16" r="22" fill="#9fc690"/><circle cx="22" cy="-14" r="24" fill="#b3d6a3"/></g>
+    <g id="flower"><circle r="4" fill="#f6c1c9"/><circle r="1.6" fill="#f7d88a"/></g>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <circle cx="1320" cy="150" r="190" fill="url(#sun)"/>
+  <circle cx="1320" cy="150" r="58" fill="#ffe1a0" opacity=".85"/>
+  <!-- clouds -->
+  <g fill="#ffffff" opacity=".75">
+    <path d="M180 170c0-26 26-40 50-32 10-26 54-30 70-6 26-8 48 10 44 32H180z"/>
+    <path d="M760 110c0-20 20-31 38-25 8-20 42-23 54-5 20-6 37 8 34 25H760z"/>
+    <path d="M1020 240c0-16 16-25 31-20 6-16 34-19 44-4 16-5 30 6 27 20h-102z" opacity=".8"/>
+  </g>
+  <!-- far hills -->
+  <path d="M0 560C180 470 330 500 470 530S760 470 900 500s300 40 420 0 230-30 280-10V900H0z" fill="#dcebc8"/>
+  <!-- the Gacha Well on the far hill -->
+  <g transform="translate(1180 492)" opacity=".9">
+    <rect x="-34" y="-6" width="68" height="34" rx="6" fill="#d9cdb8"/>
+    <path d="M-34 4h68M-34 16h68M-12 -6v34M12 -6v34" stroke="#c4b59c" stroke-width="2"/>
+    <rect x="-30" y="-56" width="5" height="52" fill="#b59473"/><rect x="25" y="-56" width="5" height="52" fill="#b59473"/>
+    <path d="M-44 -54L0 -82L44 -54z" fill="#d79b8a"/>
+    <circle cx="0" cy="-30" r="7" fill="#b58cff" opacity=".7"/>
+  </g>
+  <!-- mid hills -->
+  <path d="M0 640C150 590 300 600 430 625s250 10 380-20 280-30 420 5 260 20 370 0V900H0z" fill="#cfe4b6"/>
+  <use href="#tree" transform="translate(120 590) scale(.9)"/>
+  <use href="#tree" transform="translate(205 605) scale(.7)"/>
+  <use href="#tree" transform="translate(1470 600) scale(.85)"/>
+  <!-- pond -->
+  <ellipse cx="560" cy="742" rx="190" ry="42" fill="url(#pond)"/>
+  <ellipse cx="520" cy="736" rx="60" ry="6" fill="#ffffff" opacity=".45"/>
+  <g fill="#b7d8a5"><ellipse cx="640" cy="752" rx="16" ry="6"/><ellipse cx="470" cy="756" rx="12" ry="5"/></g>
+  <g stroke="#a9c48e" stroke-width="4" stroke-linecap="round"><path d="M392 744v-44M404 746v-34M740 742v-40M752 746v-30"/></g>
+  <!-- near meadow -->
+  <path d="M0 760C220 720 380 760 560 790s400 0 600-30 330-10 440 10V900H0z" fill="#c4dea7"/>
+  <!-- slimes out for the day -->
+  <use href="#slime" transform="translate(300 772) scale(1.1)" fill="#9fd8b4"/>
+  <use href="#slime" transform="translate(360 784) scale(.75)" fill="#f5d27a"/>
+  <use href="#slime" transform="translate(880 650) scale(.8)" fill="#b8a6f0"/>
+  <use href="#slime" transform="translate(1080 805) scale(1.25)" fill="#f2a99b"/>
+  <use href="#slime" transform="translate(1160 812) scale(.7)" fill="#9cc9ef"/>
+  <!-- mushrooms -->
+  <g transform="translate(1310 800)"><rect x="-5" y="-6" width="10" height="20" rx="4" fill="#f3e6cf"/><path d="M-22 -4a22 16 0 0 1 44 0z" fill="#e79a8c"/>
+    <circle cx="-8" cy="-12" r="3" fill="#fff"/><circle cx="7" cy="-9" r="2.5" fill="#fff"/></g>
+  <g transform="translate(1345 812) scale(.6)"><rect x="-5" y="-6" width="10" height="20" rx="4" fill="#f3e6cf"/><path d="M-22 -4a22 16 0 0 1 44 0z" fill="#e79a8c"/></g>
+  <!-- flowers -->
+  <use href="#flower" transform="translate(140 820)"/><use href="#flower" transform="translate(180 846)"/><use href="#flower" transform="translate(700 840)"/>
+  <use href="#flower" transform="translate(760 862)"/><use href="#flower" transform="translate(960 836)"/><use href="#flower" transform="translate(1460 850)"/>
+  <use href="#flower" transform="translate(1520 826)"/><use href="#flower" transform="translate(1000 870)"/>
+</svg>
