@@ -543,3 +543,78 @@ details.party[open] > summary.psum { padding-bottom: 8px; border-bottom: 1px sol
 .linkish.tie { display: inline-flex; align-items: center; gap: 4px; }
 .bigsvg { display: inline-block; position: relative; width: 150px; height: 150px; flex: none; } .bigsvg .slime-svg { width: 100%; height: 100%; display: block; }
 .bigsvg .ptag { position: absolute; right: -4px; top: 0; }
+
+/* ===================================================================== Cozy rows (the standard look; ?look=off = classic) ====
+   Slimes as compact two-line rows with a rarity stripe, one-line notices, and a drawing behind each screen. */
+html[data-look] { --r-common: #9aa8a1; --r-uncommon: #3fbf6f; --r-rare: #3b8fe8; --r-epic: #a161f0; --r-legendary: #f0a92a; }
+html[data-look] .scard.r-common { --rc: var(--r-common); } html[data-look] .scard.r-uncommon { --rc: var(--r-uncommon); }
+html[data-look] .scard.r-rare { --rc: var(--r-rare); } html[data-look] .scard.r-epic { --rc: var(--r-epic); }
+html[data-look] .scard.r-legendary { --rc: var(--r-legendary); }
+/* notices: one line each, tap "Got it" / "Later" as before */
+html[data-look] .notice-news, html[data-look] .notice-backup { padding: 6px 12px; margin-bottom: 6px; }
+html[data-look] .notice-news > span, html[data-look] .notice-backup > span { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; flex: 1; font-size: .88rem; }
+html[data-look] .roster { align-items: start; }
+html[data-look] .scard .badges { min-height: 0; }
+
+html[data-look="c"] nav.tabs button.on { background: #fbf4e6; }
+html[data-look="c"] .panel, html[data-look="c"] .scard { border-color: #ecdcbd; }
+html[data-look="c"] .roster { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; }
+html[data-look="c"] .scard { display: grid; grid-template-columns: 64px 1fr; column-gap: 10px; row-gap: 1px; text-align: left; align-items: center;
+  padding: 6px 10px; border-left: 5px solid var(--rc); }
+html[data-look="c"] .scard > :first-child { grid-row: 1 / span 5; align-self: center; transform: scale(.82); transform-origin: center; }
+html[data-look="c"] .scard > * { grid-column: 2; margin: 0 !important; }
+html[data-look="c"] .scard > :first-child { grid-column: 1; }
+html[data-look="c"] .scard .nm { font-size: .98rem; }
+html[data-look="c"] .scard .badges { justify-content: flex-start; }
+html[data-look="c"] .scard .stars { font-size: .78rem; }
+html[data-look="c"] .timebar { background: rgba(243, 231, 207, .92); }
+@media (prefers-color-scheme: dark) {
+  html[data-look="c"] nav.tabs button.on { background: #1d1714; }
+  html[data-look="c"] .panel, html[data-look="c"] .scard { border-color: #3d3026; }
+  html[data-look="c"] .timebar { background: rgba(36, 28, 23, .92); }
+}
+
+/* The drawing: a fixed layer behind the page rather than a fixed background, which phones ignore. Rows and panels stay nearly
+   opaque so it never hurts reading. Each screen picks its scene (html[data-scene], set by app.js); day art in light mode,
+   night art in dark mode. The caves are one drawing for both: in light mode a pale veil keeps text on the background readable.
+   During a fight the drawing is hidden (data-scene="plain"). */
+html[data-look="c"], html[data-look="c"] body { background: transparent; }
+html[data-look="c"] body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-color: #f6efe0; background-position: center bottom; background-size: cover; background-repeat: no-repeat;
+  background-image: url(art/colony-day.svg); transition: opacity .3s ease; }
+html[data-look="c"] #app { position: relative; z-index: 0; }
+html[data-look="c"] .panel, html[data-look="c"] .scard { background: rgba(255, 250, 240, .93); }
+html[data-look="c"] header.top, html[data-look="c"] nav.tabs { background: rgba(243, 231, 207, .9); backdrop-filter: blur(6px); }
+html[data-look="c"][data-scene="gacha"] body::before { background-image: url(art/gacha-day.svg); }
+html[data-look="c"][data-scene="parties"] body::before { background-image: url(art/parties-day.svg); }
+html[data-look="c"][data-scene="scout"] body::before { background-image: url(art/scout-day.svg); }
+html[data-look="c"][data-scene="arena"] body::before { background-image: url(art/arena-day.svg); }
+html[data-look="c"][data-scene^="descent"] body::before { background-color: #1b1713; }
+html[data-look="c"][data-scene="descent-1"] body::before { background-image: linear-gradient(rgba(246, 239, 224, .5), rgba(246, 239, 224, .5)), url(art/descent-1.svg); }
+html[data-look="c"][data-scene="descent-2"] body::before { background-image: linear-gradient(rgba(246, 239, 224, .5), rgba(246, 239, 224, .5)), url(art/descent-2.svg); }
+html[data-look="c"][data-scene="descent-3"] body::before { background-image: linear-gradient(rgba(246, 239, 224, .5), rgba(246, 239, 224, .5)), url(art/descent-3.svg); }
+html[data-look="c"][data-scene="descent-4"] body::before { background-image: linear-gradient(rgba(246, 239, 224, .5), rgba(246, 239, 224, .5)), url(art/descent-4.svg); }
+html[data-look="c"][data-scene="descent-5"] body::before { background-image: linear-gradient(rgba(246, 239, 224, .5), rgba(246, 239, 224, .5)), url(art/descent-5.svg); }
+html[data-look="c"][data-scene="descent-6"] body::before { background-image: linear-gradient(rgba(246, 239, 224, .5), rgba(246, 239, 224, .5)), url(art/descent-6.svg); }
+html[data-look="c"][data-scene="descent-7"] body::before { background-image: linear-gradient(rgba(246, 239, 224, .5), rgba(246, 239, 224, .5)), url(art/descent-7.svg); }
+html[data-look="c"][data-scene="plain"] body::before { opacity: 0; }
+html[data-look="c"].scene-in body::before { animation: scenein .35s ease; }
+@keyframes scenein { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html[data-look="c"] body::before { transition: none; } html[data-look="c"].scene-in body::before { animation: none; } }
+html.motion-off[data-look="c"] body::before { transition: none; animation: none; }
+@media (prefers-color-scheme: dark) {
+  html[data-look="c"] body::before { background-color: #191612; background-image: url(art/colony-night.svg); }
+  html[data-look="c"][data-scene="gacha"] body::before { background-image: url(art/gacha-night.svg); }
+  html[data-look="c"][data-scene="parties"] body::before { background-image: url(art/parties-night.svg); }
+  html[data-look="c"][data-scene="scout"] body::before { background-image: url(art/scout-night.svg); }
+  html[data-look="c"][data-scene="arena"] body::before { background-image: url(art/arena-night.svg); }
+  html[data-look="c"][data-scene="descent-1"] body::before { background-image: linear-gradient(rgba(20, 17, 14, .3), rgba(20, 17, 14, .3)), url(art/descent-1.svg); }
+  html[data-look="c"][data-scene="descent-2"] body::before { background-image: linear-gradient(rgba(20, 17, 14, .3), rgba(20, 17, 14, .3)), url(art/descent-2.svg); }
+  html[data-look="c"][data-scene="descent-3"] body::before { background-image: linear-gradient(rgba(20, 17, 14, .3), rgba(20, 17, 14, .3)), url(art/descent-3.svg); }
+  html[data-look="c"][data-scene="descent-4"] body::before { background-image: linear-gradient(rgba(20, 17, 14, .3), rgba(20, 17, 14, .3)), url(art/descent-4.svg); }
+  html[data-look="c"][data-scene="descent-5"] body::before { background-image: linear-gradient(rgba(20, 17, 14, .3), rgba(20, 17, 14, .3)), url(art/descent-5.svg); }
+  html[data-look="c"][data-scene="descent-6"] body::before { background-image: linear-gradient(rgba(20, 17, 14, .3), rgba(20, 17, 14, .3)), url(art/descent-6.svg); }
+  html[data-look="c"][data-scene="descent-7"] body::before { background-image: linear-gradient(rgba(20, 17, 14, .3), rgba(20, 17, 14, .3)), url(art/descent-7.svg); }
+  html[data-look="c"] .panel, html[data-look="c"] .scard { background: rgba(42, 33, 27, .93); }
+  html[data-look="c"] header.top, html[data-look="c"] nav.tabs { background: rgba(36, 28, 23, .9); }
+}

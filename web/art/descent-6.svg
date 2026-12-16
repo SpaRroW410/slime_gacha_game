@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+  <!-- The Hollow Descent, layer 6: The Drowned Dark. Underground, so one drawing serves day and night. -->
+<rect width="1600" height="900" fill="#1a2128"/>
+<path d="M0 0H1600V120L1565 169L1530 120L1492 233L1455 120L1428 159L1402 120L1351 218L1300 120L1272 196L1244 120L1200 157L1157 120L1103 214L1049 120L1018 154L986 120L958 205L931 120L893 158L855 120L822 161L790 120L748 204L705 120L678 222L652 120L624 178L595 120L550 230L505 120L462 157L418 120L375 224L332 120L294 156L257 120L225 155L193 120L150 167L108 120L74 203L40 120L10 219L-19 120Z" fill="#121a20"/><path d="M0 0V900H120C170 700 60 520 140 360S90 120 0 0z" fill="#111820"/><path d="M1600 0V900H1470C1420 690 1540 540 1450 380S1520 140 1600 0z" fill="#111820"/><path d="M0 900V760Q48 714 95 760Q154 715 214 760Q266 744 317 760Q394 714 471 760Q523 727 575 760Q621 715 667 760Q711 714 755 760Q798 711 842 760Q895 719 948 760Q1022 723 1096 760Q1156 721 1216 760Q1293 721 1370 760Q1433 731 1496 760Q1552 700 1607 760V900Z" fill="#18222a"/>
+<rect y="770" width="1600" height="130" fill="#14303a" opacity=".9"/>
+<path d="M0 772q100-10 200 0t200 0 200 0 200 0 200 0 200 0 200 0 200 0" stroke="#5fa0b0" stroke-width="2" fill="none" opacity=".5"/>
+<g fill="#9fe8e0"><circle cx="300" cy="560" r="7" opacity=".7"/><circle cx="560" cy="470" r="5" opacity=".6"/><circle cx="1030" cy="520" r="8" opacity=".7"/><circle cx="1300" cy="440" r="5" opacity=".5"/></g>
+<g fill="#9fe8e0" opacity=".12"><circle cx="300" cy="560" r="40"/><circle cx="1030" cy="520" r="46"/></g>
+<g fill="#9fe8e0" opacity=".35"><ellipse cx="300" cy="830" rx="18" ry="3"/><ellipse cx="1030" cy="840" rx="20" ry="3"/></g>
+<path d="M500 790h140l-20 18H520z" fill="#2c3a40"/><g transform="translate(570 786) scale(0.8)"><path d="M0 -24c-16 0-26 12-26 25 0 8 6 12 26 12s26-4 26-12C26 -12 16 -24 0 -24z" fill="#6f9aa6"/><circle cx="-8" cy="-5" r="3" fill="#0f1519"/><circle cx="8" cy="-5" r="3" fill="#0f1519"/></g>
+<g stroke="#5fa0b0" stroke-width="2" opacity=".4"><path d="M420 150v40M900 140v60M1180 150v30"/></g>
+</svg>

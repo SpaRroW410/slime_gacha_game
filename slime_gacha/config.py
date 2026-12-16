@@ -202,10 +202,17 @@ WAVE_PROF, WAVE_BOND, WAVE_TICKS = 2.0, 1.0, 2
 WAVE_MAX_LEVEL, WAVE_MAX_WAVES, WAVE_XP_MULT = 150, 100, 1.0   # wave simulation: top monster level (past the slimes' own cap), most waves in one trip, XP vs the monsters' worth
 WAVE_STOP_HP = 30               # default safety line: the party comes home once a member ends a wave below this % of its HP (0 = fight on)   # wave simulation: class proficiency per member (x(1+0.5 per tier above 1)), bond per pair, hours
 # A TROUBLEMAKER (merging or destroying it costs no morale and no sacrifice stress): a slime that came to blows with more
-# different slimes in the last NUISANCE_DAYS days than NUISANCE_SHARE of the colony (rounded down, never under NUISANCE_MIN),
-# or one most of the colony dislikes. A slime that was only snapped at does not count the fight against it.
-NUISANCE_SHARE = 0.05
-NUISANCE_MIN = 1                   # 5% of a small colony rounds down to 0: a single fight should not make a troublemaker
+# different slimes in the last NUISANCE_DAYS game days than NUISANCE_SHARE of the colony (rounded down; a colony smaller than
+# NUISANCE_FLOOR counts as that size), or one most of the colony dislikes. The colony size is read at the moment it is checked,
+# so the limit follows the colony as it grows or shrinks. A slime that was only snapped at does not count the fight against it.
+NUISANCE_SHARE = 0.10
+NUISANCE_FLOOR = 20                # up to 20 slimes the limit stays 10% of 20 = 2: two brawls never make a troublemaker
+# The colony size these rules use is STEADIED: the average of the last NUISANCE_DAYS daily counts (rounded up to a whole
+# slime), so a bad day of deaths or merges - or a big pull - moves it only a little, and only a lasting change moves it.
+# DISLIKED: more than half that steadied colony dislikes it, and at least DISLIKED_MIN slimes do. A slime dislikes another
+# when their bond is DISLIKE_BOND or lower, it remembers a grudge against it, or they are rivals.
+DISLIKED_MIN = 3
+DISLIKE_BOND = -10
 NUISANCE_DAYS = 30                 # older fights are forgiven
 NUISANCE_GRIEF = 0.5               # a troublemaker's partner and best friend still grieve it, at this strength; nobody else does
 RELIEF_ANGER, RELIEF_CALM, RELIEF_CONTENT = 30, 15, 5   # those it fought with when it goes: anger eased, calm, contentment
