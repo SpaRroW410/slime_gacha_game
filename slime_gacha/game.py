@@ -1904,9 +1904,9 @@ class Game:
         return evolve(self.slime(sid), self.wallet)
 
     def fight_limit(self) -> int:
-        """A slime that came to blows with more different slimes than this lately is a troublemaker: 5% of the colony
-        (rounded down), but never fewer than NUISANCE_MIN."""
-        return max(config.NUISANCE_MIN, int(len(self.roster) * config.NUISANCE_SHARE))
+        """A slime that came to blows with more different slimes than this lately is a troublemaker: 10% of the colony as it is
+        right now (rounded down), a colony of up to 20 counting as 20 - so never fewer than 2."""
+        return int(max(len(self.roster), config.NUISANCE_FLOOR) * config.NUISANCE_SHARE)
 
     def recent_fights(self, d: Slime) -> int:
         """Different slimes `d` came to blows with in the last NUISANCE_DAYS days (fights it was only dragged into excluded)."""

@@ -306,18 +306,20 @@ class TestTroublemakerNote(unittest.TestCase):
     """The open card says why a slime is a troublemaker (or one brawl from it), with the colony's real limit."""
     def test_brawler_close_and_disliked(self):
         se = Session()
-        se.call("new_game", {})
+        se.call("new_game", {"seed": 7})                                  # a fixed colony: nobody starts out disliked
         g = se.game
         g.wallet.add("white_gel", 2000)
         g.pull(10, "white_gel")
-        a, b, c = g.slimes()[:3]
+        a, *others = g.slimes()
+        limit = g.fight_limit()
         card = lambda: next(v for v in se.call("state", {"_sel": a.id})["state"]["slimes"] if v["id"] == a.id)
+        g.social.compat = lambda x, y: 0                                  # liked well enough: only brawls count here
         self.assertIsNone(card()["trouble"])
-        a.fights = {b.id: g.day}
+        a.fights = {o.id: g.day for o in others[:limit]}                  # as many as the limit: one brawl from it
         t = card()["trouble"]
         self.assertTrue(t["close"] and not t["brawler"])
-        self.assertEqual((t["fights"], t["limit"], t["days"]), (1, g.fight_limit(), 30))
-        a.fights[c.id] = g.day
+        self.assertEqual((t["fights"], t["limit"], t["days"]), (limit, 2, 30))   # a colony this small counts as 20: limit 2
+        a.fights[others[limit].id] = g.day
         t = card()["trouble"]
         self.assertTrue(t["brawler"] and not t["close"])
         self.assertEqual(t["brawler"], g.unwelcome(a))

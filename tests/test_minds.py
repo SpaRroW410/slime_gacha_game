@@ -999,15 +999,15 @@ class TestWhyItFeelsThisWay(unittest.TestCase):
 
 
 class TestTroublemakers(unittest.TestCase):
-    """A troublemaker (fought with more than 5% of the colony lately) goes at no cost but its partner's and best friend's
+    """A troublemaker (fought with more than 10% of the colony lately) goes at no cost but its partner's and best friend's
     half grief; those it fought with breathe easier, and the Keeper's shadow keeps the colony calmer for a week."""
 
     def tie(self, g, a, b, kind):
         g.relations.rel[frozenset((a.id, b.id))] = dict(kind=kind, since=0)
 
-    def test_the_limit_is_5_percent_of_the_colony_rounded_down_but_never_under_one(self):
+    def test_the_limit_is_10_percent_of_the_colony_counted_as_at_least_20(self):
         g = colony()
-        for size, limit in ((5, 1), (39, 1), (40, 2), (60, 3), (100, 5)):
+        for size, limit in ((5, 2), (20, 2), (29, 2), (30, 3), (40, 4), (100, 10)):
             while len(g.roster) < size:
                 make(g)
             self.assertEqual(g.fight_limit(), limit, size)
@@ -1050,8 +1050,8 @@ class TestTroublemakers(unittest.TestCase):
 
     def removal(self, how):
         g = colony()
-        t, partner, best, friend, foe, other = (make(g) for _ in range(6))
-        t.fights = {foe.id: g.day, other.id: g.day}                      # 2 of a colony of 6: a troublemaker
+        t, partner, best, friend, foe, other, third = (make(g) for _ in range(7))
+        t.fights = {foe.id: g.day, other.id: g.day, third.id: g.day}     # 3 different slimes: over the limit of 2
         self.tie(g, t, partner, "couple")
         self.tie(g, t, best, "best_friend")
         self.tie(g, t, friend, "friend")
