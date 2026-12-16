@@ -529,11 +529,41 @@ function renderNow() {
   ${S.sel && slimeById(S.sel) ? `<div class="scrim" data-act="closesel"></div>${drawer(slimeById(S.sel))}` : ''}
   ${S.state.battle ? ARENA.render(S.state.battle) : S.finale ? ARENA.render(S.finale, true) : ''}
   ${S.modal && !S.finale ? modalHtml() : ''}`;
+  applyScene();
   declutter();
   a11y(app);
   backTrap();
   I18N.apply(app);
   window.scrollTo(0, keep);
+}
+/* The drawing behind the page (Cozy look): one per screen; the Descent shows the layer of the deepest floor reached; fights stay plain. */
+const DESCENT_LAYERS = [10, 20, 35, 50, 65, 85];       // last floor of layers 1-6; anything deeper is layer 7, Mother's Hollow
+function sceneName() {
+  const st = S.state;
+  if (!st || st.battle || S.finale) return 'plain';
+  if (S.tab === 'gacha') return 'gacha';
+  if (S.tab === 'parties') return 'parties';
+  if (S.tab === 'dungeons') {
+    const s = sub('dungeons');
+    if (s === 'scouting') return 'scout';
+    if (s === 'wave') return 'arena';
+    if (s === 'descent') {
+      const d = st.dungeon || {};
+      const deep = Math.max(d.best_floor || 0, ...Object.values(d.delves || {}).map((v) => v.floor || 0));
+      const i = DESCENT_LAYERS.findIndex((f) => deep <= f);
+      return `descent-${i < 0 ? 7 : i + 1}`;
+    }
+  }
+  return 'colony';
+}
+function applyScene() {
+  const root = document.documentElement;
+  if (!root.dataset.look) return;
+  const sc = sceneName();
+  if (root.dataset.scene === sc) return;
+  const fade = root.dataset.scene && sc !== 'plain' && root.dataset.scene !== 'plain' && !MOTION.reduced();
+  root.dataset.scene = sc;
+  if (fade) { root.classList.remove('scene-in'); void root.offsetWidth; root.classList.add('scene-in'); }
 }
 function tabBadge(k) {
   const st = S.state;
@@ -716,7 +746,7 @@ function colony() {
   ${big && list.length > TOP ? `<details class="rosmore" data-keep="moreOpen" ${ui('moreOpen', false) ? 'open' : ''}><summary><b>${list.length - TOP} more slimes</b> <small class="mute">(compact list)</small></summary>
     <div class="slist">${ui('moreOpen', false) ? list.slice(TOP, TOP + S.moreN).map(srow).join('') : ''}</div>
     ${ui('moreOpen', false) && list.length > TOP + S.moreN ? `<button class="btn small" data-act="more_slimes">Show ${Math.min(100, list.length - TOP - S.moreN)} more</button>` : ''}</details>` : ''}`;
-  return LOOK() === 'b' ? `<div class="colwrap"><aside class="colside panel">${head}</aside><div class="colmain">${grid}</div></div>` : head + grid;
+  return head + grid;
 }
 /* Colony mood: slimes by contentment, and who is struggling and why (tap a name to open its card). */
 function moodPanel(m) {
@@ -2808,9 +2838,11 @@ document.addEventListener('click', async (e) => {
   else location.reload();
 });
 
-/* UI look samples (a, b, c): ?look=a picks one (remembered), ?look=off goes back to the classic look. */
-(() => { try { const m = /[?&]look=([a-z]+)/.exec(location.search); if (m) localStorage.setItem('slimegacha.look', m[1] === 'off' ? '' : m[1]);
-  const l = localStorage.getItem('slimegacha.look'); if (l) document.documentElement.dataset.look = l; } catch (e) { /* no storage */ } })();
+/* The look: Cozy rows with a drawing per screen is the standard; ?look=off goes back to the classic look (remembered), ?look=on returns. */
+(() => { let off = false; try { const m = /[?&]look=([a-z]+)/.exec(location.search);
+  if (m) { if (m[1] === 'off') localStorage.setItem('slimegacha.look', 'off'); else localStorage.removeItem('slimegacha.look'); }
+  off = localStorage.getItem('slimegacha.look') === 'off'; } catch (e) { /* no storage */ }
+  if (!off) document.documentElement.dataset.look = 'c'; })();
 const LOOK = () => document.documentElement.dataset.look || '';
 (async function boot() {
   MOTION.apply();

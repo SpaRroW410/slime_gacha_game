@@ -105,8 +105,8 @@ ROADMAP: List[Dict[str, object]] = [
 
 
 # The one-line note shown once after an update (the page remembers the id it has shown). Change id and text with each release.
-WHATS_NEW = dict(id="2026-12-09-gear-and-relics",
-                 text="Fixed: a slime now wears a gear piece and a relic in the same slot at the same time, as the Guide always said; equipping one no longer takes the other off, and slimes on autonomy no longer swap them back and forth. Also recently: Gloop Pit sessions of up to 36 runs (about a day at home), fights that train a little fighting style, and party hunts that go to the zone you pick.")
+WHATS_NEW = dict(id="2026-12-16-cozy-look",
+                 text="A new look: slimes sit in compact rows with a rarity stripe, and each screen has its own drawing behind it (the colony, the Gacha Well, the party camp, the scouts' lookout, the wave arena, and the Descent, which grows darker as your deepest floor sinks through its seven layers). Fights stay plain. Prefer the old look? Add ?look=off to the address (?look=on brings this one back). Also: troublemakers now go by the colony's 30-day average size, and a slime's card says why it is in trouble.")
 
 
 def build() -> Dict[str, object]:
