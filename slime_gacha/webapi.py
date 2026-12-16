@@ -356,7 +356,7 @@ def light_view(v: dict) -> dict:
 def snapshot(g: Game) -> dict:
     idx = bond_index(g)
     sel = getattr(g, "detail_id", None)
-    slimes = [slime_view(g, s, idx) if s.id == sel else light_view(slime_view(g, s, idx)) for s in g.slimes()]
+    slimes = [dict(slime_view(g, s, idx), trouble=g.trouble(s)) if s.id == sel else light_view(slime_view(g, s, idx)) for s in g.slimes()]
     for v in slimes:
         v.setdefault("detail", True)
     parties = [dict(id=p.id, name=p.name, members=list(p.members), full=len(p.members) == g.parties.size,
@@ -1347,7 +1347,8 @@ class Session:
                 if self.game is None:
                     return dict(ok=False, error="No game in progress.", log=[], result={}, state=None, save=None)
                 g0 = self.game
-                return dict(ok=True, error=None, log=[], result=dict(slime=slime_view(g0, g0.slime(int(args.get("id", 0))), bond_index(g0))), state=None, save=None)
+                return dict(ok=True, error=None, log=[], result=dict(slime=dict(slime_view(g0, g0.slime(int(args.get("id", 0))), bond_index(g0)),
+                                                          trouble=g0.trouble(g0.slime(int(args.get("id", 0)))))), state=None, save=None)
             if cmd == "new_game":
                 self.new_game(args.get("seed"), args.get("party_size", 5))
                 return self._ok(["A new colony begins. The Last Gacha Well hums..."], {})

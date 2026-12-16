@@ -757,6 +757,15 @@ function card(s) {
     <div class="badges">${b.join('')}</div>${callBtn(s) ? `<div style="margin-top:4px">${callBtn(s)}</div>` : ''}</div>`;
 }
 
+/* Why a slime is a troublemaker (or one brawl away): the numbers behind the rule, in plain words. */
+function troubleNote(s) {
+  const t = s.trouble;
+  if (!t) return '';
+  const rule = `In a colony of ${t.colony}, a slime that brawls with more than ${t.limit} different slime${t.limit === 1 ? '' : 's'} within ${t.days} days is a troublemaker (the limit is 5% of the colony, at least 1; older fights are forgiven).`;
+  if (t.close) return `<div class="panel flat"><small>⚠ <b>One brawl from being a troublemaker:</b> it has come to blows with ${t.fights} different slime${t.fights === 1 ? '' : 's'} in the last ${t.days} days. ${rule}</small></div>`;
+  const why = [t.brawler ? `it has come to blows with <b>${t.fights} different slimes</b> in the last ${t.days} days` : '', t.disliked ? `most of the colony dislikes it (average compatibility ${t.liked})` : ''].filter(Boolean).join(', and ');
+  return `<div class="panel flat"><small>⚠ <b>A troublemaker:</b> ${why}. ${t.brawler ? rule + ' ' : ''}Merging or destroying it costs no morale, and only its partner and best friend grieve.</small></div>`;
+}
 function drawer(s) {
   if (s.detail === false) {                              // only the short view is here: fetch the full one (again if a reply replaced it)
     setTimeout(() => needDetail(s.id), 0);
@@ -771,7 +780,7 @@ function drawer(s) {
   const body = { overview: dOverview, fight: dFight, train: dTrain, mind: dMind, ties: dTies, gear: dGear }[dt](s, ctx);
   return `<aside class="drawer">
     <div class="row between"><h2 style="margin:0">${esc(s.name)} ${s.is_vice ? '<span title="Vice Keeper">🎖</span>' : ''} <button class="btn small" data-act="rename_slime" data-id="${s.id}" data-n="${esc(s.name)}" title="Rename">✏</button> <input type="color" class="colpick" data-colorid="${s.id}" value="${s.color || CLASS_COLORS[s.archetype] || '#5be0a0'}" title="Slime colour (ring colour stays with rarity)"> ${s.color ? `<button class="btn small" data-act="set_color" data-id="${s.id}" data-reset="1" title="Back to class colour">↺</button>` : ''}</h2><button class="btn small" data-act="closesel">✕</button></div>
-    ${s.fights > (st.shadow?.fight_limit ?? 1) ? `<div class="panel flat"><small>⚠ A troublemaker: came to blows with ${s.fights} different slimes this month (more than ${st.shadow.fight_limit} makes one). Merging or destroying it costs no morale.</small></div>` : ''}
+    ${troubleNote(s)}
     ${s.grounded ? `<div class="row panel flat"><small>🚫 Grounded after a brawl: no hunts, drills or parties until the quarrel is mediated.</small><button class="btn small" data-act="unground" data-id="${s.id}">Let out</button></div>` : ''}
     <div class="row" style="margin:8px 0">${bigAvatar(s)}<div><div><b>${esc(s.title)}</b> ${chip(s.rarity, s.rarity)}</div><div>${stars(s.stars)} · Lv${s.level}/${s.level_cap} · stage ${s.stage}</div>
       <div class="mute">${s.state}${s.in_dungeon ? ' · inside ' + s.in_dungeon : ''} · mood ${s.mood}${s.party ? ' · 👥 ' + esc(partyById(s.party)?.name) : ''}</div></div></div>

@@ -302,6 +302,27 @@ class TestOpenCardSurvivesBackgroundCalls(unittest.TestCase):
         self.assertFalse(card(se.call("state", {"_sel": None}))["detail"])  # the card was closed
 
 
+class TestTroublemakerNote(unittest.TestCase):
+    """The open card says why a slime is a troublemaker (or one brawl from it), with the colony's real limit."""
+    def test_brawler_close_and_disliked(self):
+        se = Session()
+        se.call("new_game", {})
+        g = se.game
+        g.wallet.add("white_gel", 2000)
+        g.pull(10, "white_gel")
+        a, b, c = g.slimes()[:3]
+        card = lambda: next(v for v in se.call("state", {"_sel": a.id})["state"]["slimes"] if v["id"] == a.id)
+        self.assertIsNone(card()["trouble"])
+        a.fights = {b.id: g.day}
+        t = card()["trouble"]
+        self.assertTrue(t["close"] and not t["brawler"])
+        self.assertEqual((t["fights"], t["limit"], t["days"]), (1, g.fight_limit(), 30))
+        a.fights[c.id] = g.day
+        t = card()["trouble"]
+        self.assertTrue(t["brawler"] and not t["close"])
+        self.assertEqual(t["brawler"], g.unwelcome(a))
+
+
 if __name__ == "__main__":
     unittest.main()
 

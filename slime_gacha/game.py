@@ -1912,6 +1912,16 @@ class Game:
         """Different slimes `d` came to blows with in the last NUISANCE_DAYS days (fights it was only dragged into excluded)."""
         return sum(1 for v in d.fights.values() if self.day - v < config.NUISANCE_DAYS)
 
+    def trouble(self, d: Slime) -> Optional[dict]:
+        """Why this slime is (or is close to being) a troublemaker, for its card: None when neither is true."""
+        n, limit = self.recent_fights(d), self.fight_limit()
+        others = [o for o in self.slimes() if o is not d]
+        liked = round(sum(self.social.compat(d, o) for o in others) / len(others)) if others else 0
+        if n < limit and liked >= -10:
+            return None
+        return dict(fights=n, limit=limit, days=config.NUISANCE_DAYS, colony=len(self.roster), liked=liked,
+                    brawler=n > limit, disliked=liked < -10, close=n == limit and liked >= -10)
+
     def unwelcome(self, d: Slime) -> bool:
         """Is this slime a troublemaker the colony would be glad to see go: one that came to blows with more of the colony
         than fight_limit() lately, or one most of the colony dislikes? Sacrificing it costs no morale and no sacrifice stress,
