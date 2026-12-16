@@ -106,6 +106,7 @@ class Game:
         self.auto_gel_rate = config.AUTO_GEL_PER_HOUR      # autonomy: white gel an hour (REAL time) for training slimes start
         self.auto_gel = float(self.auto_gel_rate)          # ... what is left of it now (at most one hour's worth)
         self.auto_gel_at = time.time()
+        self.size_log: List[int] = []                   # the colony's size at each of the last 30 day-ends (steady_size)
         self.playlog_on = False                         # the playtest recorder (playlog.py): off unless the player turns it on
         self.playlog: List[dict] = []
         self.deep_cleared = False                      # ... and the bottom of the Deep Hollow (floor 100, the Dry Mother)
@@ -801,6 +802,7 @@ class Game:
             memory.fade(s)
             s.fights = {k: v for k, v in s.fights.items() if self.day - v < config.NUISANCE_DAYS}   # old fights are forgiven
         mind.daily(self, events)
+        self.size_log = (self.size_log + [len(self.roster)])[-config.NUISANCE_DAYS:]   # the steadied colony size (troublemakers)
         for s in self.slimes():
             meaning.daily(self, s, events)
             awakening.daily(self, s, events)
@@ -1903,10 +1905,33 @@ class Game:
     def evolve(self, sid: int) -> List[str]:
         return evolve(self.slime(sid), self.wallet)
 
+    def steady_size(self) -> int:
+        """The colony's size as the troublemaker rules see it: the average of the last NUISANCE_DAYS daily counts (today's
+        included), rounded to the nearest slime - so one bad day (or one big pull) barely moves it."""
+        days = (self.size_log + [len(self.roster)])[-config.NUISANCE_DAYS:]
+        return int(sum(days) / len(days) + 0.5)
+
     def fight_limit(self) -> int:
-        """A slime that came to blows with more different slimes than this lately is a troublemaker: 10% of the colony as it is
-        right now (rounded down), a colony of up to 20 counting as 20 - so never fewer than 2."""
-        return int(max(len(self.roster), config.NUISANCE_FLOOR) * config.NUISANCE_SHARE)
+        """A slime that came to blows with more different slimes than this lately is a troublemaker: 10% of the steadied
+        colony (rounded down), a colony of up to 20 counting as 20 - so never fewer than 2."""
+        return int(max(self.steady_size(), config.NUISANCE_FLOOR) * config.NUISANCE_SHARE)
+
+    def dislikers(self, d: Slime) -> int:
+        """Slimes that dislike `d`: a bond of DISLIKE_BOND or lower, a grudge they remember, or a rivalry."""
+        n = 0
+        for o in self.slimes():
+            if o is d:
+                continue
+            rel = self.relations.rel.get(frozenset((o.id, d.id)))
+            if (self.social.bond(o, d) <= config.DISLIKE_BOND or memory.opinion(o, d)["grudge"] > 0
+                    or (rel and rel["kind"] == "rival")):
+                n += 1
+        return n
+
+    def disliked(self, d: Slime, n: Optional[int] = None) -> bool:
+        """More than half the (steadied) colony dislikes it, and at least DISLIKED_MIN slimes do."""
+        n = self.dislikers(d) if n is None else n
+        return n >= config.DISLIKED_MIN and n > self.steady_size() / 2
 
     def recent_fights(self, d: Slime) -> int:
         """Different slimes `d` came to blows with in the last NUISANCE_DAYS days (fights it was only dragged into excluded)."""
@@ -1915,21 +1940,18 @@ class Game:
     def trouble(self, d: Slime) -> Optional[dict]:
         """Why this slime is (or is close to being) a troublemaker, for its card: None when neither is true."""
         n, limit = self.recent_fights(d), self.fight_limit()
-        others = [o for o in self.slimes() if o is not d]
-        liked = round(sum(self.social.compat(d, o) for o in others) / len(others)) if others else 0
-        if n < limit and liked >= -10:
+        haters = self.dislikers(d)
+        hated = self.disliked(d, haters)
+        if n < limit and not hated:
             return None
-        return dict(fights=n, limit=limit, days=config.NUISANCE_DAYS, colony=len(self.roster), liked=liked,
-                    brawler=n > limit, disliked=liked < -10, close=n == limit and liked >= -10)
+        return dict(fights=n, limit=limit, days=config.NUISANCE_DAYS, colony=self.steady_size(), now=len(self.roster),
+                    dislikers=haters, brawler=n > limit, disliked=hated, close=n == limit and not hated)
 
     def unwelcome(self, d: Slime) -> bool:
         """Is this slime a troublemaker the colony would be glad to see go: one that came to blows with more of the colony
         than fight_limit() lately, or one most of the colony dislikes? Sacrificing it costs no morale and no sacrifice stress,
         and only its partner and best friend grieve. Being weak is no reason."""
-        if self.recent_fights(d) > self.fight_limit():
-            return True
-        others = [o for o in self.slimes() if o is not d]
-        return bool(others) and sum(self.social.compat(d, o) for o in others) / len(others) < -10
+        return self.recent_fights(d) > self.fight_limit() or self.disliked(d)
 
     def merge(self, target_id: int, donor_id: int) -> List[str]:
         t, d = self._free_slime(target_id), self._free_slime(donor_id)
@@ -4727,7 +4749,7 @@ class Game:
                     intel={str(k): v for k, v in self.intel.items()}, dungeon_seed=self.dungeon_seed,
                     inventory=self.inventory.to_dict(), pit_lost=self.pit_lost,
                     vault=[i.to_dict() for i in self.vault.values()], time_mode=self.time_mode, time_scale=self.time_scale, wall_last=self.wall_last, wall_frac=self.wall_frac,
-                    expeditions=self.expeditions, held=self.held, next_held=self.next_held, ward=self.ward, plans=self.plans, construction=self.construction, feathers=self.feathers, chapters=self.chapters, pending_battle=self.pending_battle, pantry=self.pantry, recipe_pref=self.recipe_pref, forge_progress=self.forge_progress, forge_next=self.forge_next, relic_progress=self.relic_progress, stranded=self.stranded, next_stranded=self.next_stranded, keeper=self.keeper.to_dict(), relations=self.relations.to_dict(), potions=self.potions, potion_peak=self.potion_peak, autonomy=self.autonomy, forage=self.forage, vice=self.vice, vice_challenge=self.vice_challenge, hunt_group=self.hunt_group, vault_peak=self.vault_peak, gear_peak=self.gear_peak, stock_peak=self.stock_peak, next_item_id=self.next_item_id, playlog_on=self.playlog_on, playlog=self.playlog, auto_gel=round(self.auto_gel, 3), auto_gel_at=self.auto_gel_at, auto_gel_rate=self.auto_gel_rate,
+                    expeditions=self.expeditions, held=self.held, next_held=self.next_held, ward=self.ward, plans=self.plans, construction=self.construction, feathers=self.feathers, chapters=self.chapters, pending_battle=self.pending_battle, pantry=self.pantry, recipe_pref=self.recipe_pref, forge_progress=self.forge_progress, forge_next=self.forge_next, relic_progress=self.relic_progress, stranded=self.stranded, next_stranded=self.next_stranded, keeper=self.keeper.to_dict(), relations=self.relations.to_dict(), potions=self.potions, potion_peak=self.potion_peak, autonomy=self.autonomy, forage=self.forage, vice=self.vice, vice_challenge=self.vice_challenge, hunt_group=self.hunt_group, vault_peak=self.vault_peak, gear_peak=self.gear_peak, stock_peak=self.stock_peak, next_item_id=self.next_item_id, playlog_on=self.playlog_on, playlog=self.playlog, auto_gel=round(self.auto_gel, 3), auto_gel_at=self.auto_gel_at, auto_gel_rate=self.auto_gel_rate, size_log=self.size_log,
                     sacrifice_stress=round(self.sacrifice_stress, 3), shadow_tick=self.shadow_tick,
                     bonds=[[*sorted(k), round(v, 2)] for k, v in self.social.bonds.items()],
                     discovered=sorted(self.library.discovered),
@@ -4844,6 +4866,7 @@ class Game:
         g.stock_peak = dict(d.get("stock_peak", {}))
         g.playlog_on = bool(d.get("playlog_on", False))
         g.auto_gel_rate = int(d.get("auto_gel_rate", config.AUTO_GEL_PER_HOUR))
+        g.size_log = [int(x) for x in d.get("size_log", [])][-config.NUISANCE_DAYS:]   # an old save starts from today's size
         g.auto_gel = float(d.get("auto_gel", g.auto_gel_rate))
         g.auto_gel_at = float(d.get("auto_gel_at", time.time()))
         g.playlog = list(d.get("playlog", []))

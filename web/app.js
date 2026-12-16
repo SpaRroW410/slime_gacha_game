@@ -761,9 +761,11 @@ function card(s) {
 function troubleNote(s) {
   const t = s.trouble;
   if (!t) return '';
-  const rule = `In a colony of ${t.colony}, a slime that brawls with more than ${t.limit} different slime${t.limit === 1 ? '' : 's'} within ${t.days} days is a troublemaker (the limit is 10% of the colony as it is now, a colony of up to 20 counting as 20; fights older than ${t.days} game days are forgiven).`;
+  const size = t.colony === t.now ? `a colony of ${t.colony}` : `a colony of ${t.colony} (its average over the last ${t.days} days; ${t.now} today)`;
+  const rule = `In ${size}, a slime that brawls with more than ${t.limit} different slimes within ${t.days} game days is a troublemaker (the limit is 10% of the colony's 30-day average size, counted as at least 20; older fights are forgiven).`;
   if (t.close) return `<div class="panel flat"><small>⚠ <b>One brawl from being a troublemaker:</b> it has come to blows with ${t.fights} different slime${t.fights === 1 ? '' : 's'} in the last ${t.days} days. ${rule}</small></div>`;
-  const why = [t.brawler ? `it has come to blows with <b>${t.fights} different slimes</b> in the last ${t.days} days` : '', t.disliked ? `most of the colony dislikes it (average compatibility ${t.liked})` : ''].filter(Boolean).join(', and ');
+  const why = [t.brawler ? `it has come to blows with <b>${t.fights} different slimes</b> in the last ${t.days} days` : '',
+    t.disliked ? `<b>${t.dislikers} of ${t.colony}</b> slimes dislike it (a sour bond, a grudge or a rivalry), more than half the colony` : ''].filter(Boolean).join(', and ');
   return `<div class="panel flat"><small>⚠ <b>A troublemaker:</b> ${why}. ${t.brawler ? rule + ' ' : ''}Merging or destroying it costs no morale, and only its partner and best friend grieve.</small></div>`;
 }
 function drawer(s) {

@@ -306,14 +306,13 @@ class TestTroublemakerNote(unittest.TestCase):
     """The open card says why a slime is a troublemaker (or one brawl from it), with the colony's real limit."""
     def test_brawler_close_and_disliked(self):
         se = Session()
-        se.call("new_game", {"seed": 7})                                  # a fixed colony: nobody starts out disliked
+        se.call("new_game", {"seed": 7})                                  # a fixed colony
         g = se.game
         g.wallet.add("white_gel", 2000)
         g.pull(10, "white_gel")
         a, *others = g.slimes()
         limit = g.fight_limit()
         card = lambda: next(v for v in se.call("state", {"_sel": a.id})["state"]["slimes"] if v["id"] == a.id)
-        g.social.compat = lambda x, y: 0                                  # liked well enough: only brawls count here
         self.assertIsNone(card()["trouble"])
         a.fights = {o.id: g.day for o in others[:limit]}                  # as many as the limit: one brawl from it
         t = card()["trouble"]

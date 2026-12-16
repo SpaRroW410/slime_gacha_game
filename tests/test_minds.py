@@ -1012,6 +1012,58 @@ class TestTroublemakers(unittest.TestCase):
                 make(g)
             self.assertEqual(g.fight_limit(), limit, size)
 
+    def test_a_bad_day_does_not_lower_the_limit_only_a_lasting_change_does(self):
+        g = colony()
+        for _ in range(40):
+            make(g)
+        g.size_log = [40] * config.NUISANCE_DAYS
+        self.assertEqual(g.fight_limit(), 4)
+        for s in g.slimes()[:10]:                                    # ten slimes lost in one day
+            del g.roster[s.id]
+        self.assertEqual((g.steady_size(), g.fight_limit()), (40, 4))
+        for _ in range(config.NUISANCE_DAYS):                         # a month at 30
+            g.size_log = (g.size_log + [len(g.roster)])[-config.NUISANCE_DAYS:]
+        self.assertEqual((g.steady_size(), g.fight_limit()), (30, 3))
+
+    def test_growth_counts_gradually_too(self):
+        g = colony()
+        for _ in range(60):
+            make(g)
+        g.size_log = [20] * config.NUISANCE_DAYS
+        self.assertEqual(g.steady_size(), 21)                         # (29 x 20 + 60) / 30, rounded
+        self.assertEqual(g.fight_limit(), 2)
+
+    def test_the_size_record_grows_each_day_and_is_saved(self):
+        g = colony(n=5)
+        g.tick(24)
+        self.assertEqual(g.size_log[-1], len(g.roster))
+        self.assertEqual(Game.from_dict(g.to_dict()).size_log, g.size_log)
+
+    def test_disliked_means_more_than_half_and_at_least_three(self):
+        g = colony()
+        d = make(g)
+        others = [make(g) for _ in range(6)]                           # a colony of 7
+        g.size_log = [7] * config.NUISANCE_DAYS
+        for o in others[:3]:
+            g.social.bonds[frozenset((o.id, d.id))] = -20
+        self.assertFalse(g.unwelcome(d))                              # 3 of 7 is not more than half
+        memory.remember(others[3], "brawl", d, g.day, 3.0)            # a fourth holds a grudge
+        self.assertEqual(g.dislikers(d), 4)
+        self.assertTrue(g.unwelcome(d))
+        small = colony()
+        x, y, z = make(small), make(small), make(small)
+        for o in (y, z):
+            small.social.bonds[frozenset((o.id, x.id))] = -50
+        self.assertFalse(small.unwelcome(x))                          # two of three, but fewer than 3 slimes
+
+    def test_a_clashing_personality_nobody_actually_dislikes_is_no_troublemaker(self):
+        g = colony()
+        d = make(g, traits=("grumpy",))
+        for _ in range(5):
+            make(g)
+        with mock.patch.object(g.social, "compat", lambda a, b: -60):
+            self.assertFalse(g.unwelcome(d))
+
     def test_one_feud_run_to_a_cold_war_is_not_enough(self):
         g = colony()
         a, b, c = feud(g)
