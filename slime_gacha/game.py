@@ -1907,9 +1907,9 @@ class Game:
 
     def steady_size(self) -> int:
         """The colony's size as the troublemaker rules see it: the average of the last NUISANCE_DAYS daily counts (today's
-        included), rounded to the nearest slime - so one bad day (or one big pull) barely moves it."""
+        included), rounded UP to a whole slime - so one bad day (or one big pull) barely moves it."""
         days = (self.size_log + [len(self.roster)])[-config.NUISANCE_DAYS:]
-        return int(sum(days) / len(days) + 0.5)
+        return math.ceil(sum(days) / len(days) - 1e-9)
 
     def fight_limit(self) -> int:
         """A slime that came to blows with more different slimes than this lately is a troublemaker: 10% of the steadied

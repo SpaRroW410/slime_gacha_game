@@ -207,7 +207,7 @@ WAVE_STOP_HP = 30               # default safety line: the party comes home once
 # so the limit follows the colony as it grows or shrinks. A slime that was only snapped at does not count the fight against it.
 NUISANCE_SHARE = 0.10
 NUISANCE_FLOOR = 20                # up to 20 slimes the limit stays 10% of 20 = 2: two brawls never make a troublemaker
-# The colony size these rules use is STEADIED: the average of the last NUISANCE_DAYS daily counts (rounded to the nearest
+# The colony size these rules use is STEADIED: the average of the last NUISANCE_DAYS daily counts (rounded up to a whole
 # slime), so a bad day of deaths or merges - or a big pull - moves it only a little, and only a lasting change moves it.
 # DISLIKED: more than half that steadied colony dislikes it, and at least DISLIKED_MIN slimes do. A slime dislikes another
 # when their bond is DISLIKE_BOND or lower, it remembers a grudge against it, or they are rivals.

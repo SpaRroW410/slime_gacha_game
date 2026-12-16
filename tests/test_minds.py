@@ -1030,7 +1030,7 @@ class TestTroublemakers(unittest.TestCase):
         for _ in range(60):
             make(g)
         g.size_log = [20] * config.NUISANCE_DAYS
-        self.assertEqual(g.steady_size(), 21)                         # (29 x 20 + 60) / 30, rounded
+        self.assertEqual(g.steady_size(), 22)                         # (29 x 20 + 60) / 30 = 21.3, rounded up
         self.assertEqual(g.fight_limit(), 2)
 
     def test_the_size_record_grows_each_day_and_is_saved(self):
