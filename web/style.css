@@ -543,3 +543,98 @@ details.party[open] > summary.psum { padding-bottom: 8px; border-bottom: 1px sol
 .linkish.tie { display: inline-flex; align-items: center; gap: 4px; }
 .bigsvg { display: inline-block; position: relative; width: 150px; height: 150px; flex: none; } .bigsvg .slime-svg { width: 100%; height: 100%; display: block; }
 .bigsvg .ptag { position: absolute; right: -4px; top: 0; }
+
+/* ===================================================================== UI look samples (?look=a|b|c) ====
+   A "Meadow": a brighter sky-to-meadow background, compact cards with a rarity stripe, one-line notices.
+   B "Dashboard": the colony's controls in a side column, a dense card grid beside them.
+   C "Cozy rows": warm paper background, slimes as compact two-line rows (many visible at once). */
+html[data-look] { --r-common: #9aa8a1; --r-uncommon: #3fbf6f; --r-rare: #3b8fe8; --r-epic: #a161f0; --r-legendary: #f0a92a; }
+html[data-look] .scard.r-common { --rc: var(--r-common); } html[data-look] .scard.r-uncommon { --rc: var(--r-uncommon); }
+html[data-look] .scard.r-rare { --rc: var(--r-rare); } html[data-look] .scard.r-epic { --rc: var(--r-epic); }
+html[data-look] .scard.r-legendary { --rc: var(--r-legendary); }
+/* notices: one line each, tap "Got it" / "Later" as before */
+html[data-look] .notice-news, html[data-look] .notice-backup { padding: 6px 12px; margin-bottom: 6px; }
+html[data-look] .notice-news > span, html[data-look] .notice-backup > span { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; flex: 1; font-size: .88rem; }
+html[data-look] .roster { align-items: start; }
+html[data-look] .scard .badges { min-height: 0; }
+
+/* ---- A: Meadow */
+html[data-look="a"] body { background:
+  radial-gradient(circle at 12% 8%, rgba(255,255,255,.75) 0 90px, transparent 220px),
+  radial-gradient(circle at 88% 22%, rgba(255,240,200,.55) 0 60px, transparent 260px),
+  linear-gradient(180deg, #dff1ff 0%, #e6f8ee 38%, #effae2 100%) fixed; }
+html[data-look="a"] header.top, html[data-look="a"] nav.tabs { background: rgba(255,255,255,.55); backdrop-filter: blur(8px); }
+html[data-look="a"] nav.tabs button.on { background: rgba(255,255,255,.9); }
+html[data-look="a"] .roster { grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: 10px; }
+html[data-look="a"] .scard { padding: 8px 8px 10px; border: 0; border-top: 5px solid var(--rc); background: rgba(255,255,255,.88);
+  box-shadow: 0 4px 14px rgba(40, 90, 70, .12); }
+html[data-look="a"] .panel { background: rgba(255,255,255,.8); }
+@media (prefers-color-scheme: dark) {
+  html[data-look="a"] body { background: radial-gradient(ellipse at 50% -10%, #1f4a3c 0, #12261f 45%, #0b1411 80%) fixed; }
+  html[data-look="a"] header.top, html[data-look="a"] nav.tabs { background: rgba(14, 30, 24, .7); }
+  html[data-look="a"] nav.tabs button.on { background: rgba(30, 60, 48, .9); }
+  html[data-look="a"] .scard, html[data-look="a"] .panel { background: rgba(26, 44, 36, .9); }
+}
+
+/* ---- B: Dashboard */
+html[data-look="b"] body { background:
+  radial-gradient(rgba(31,157,99,.09) 1.5px, transparent 1.6px) 0 0 / 22px 22px,
+  linear-gradient(160deg, #e9f4ff 0%, #eef7f0 50%, #fdf3e4 100%) fixed; }
+html[data-look="b"] .colwrap { display: grid; grid-template-columns: 290px 1fr; gap: 14px; align-items: start; }
+html[data-look="b"] .colside { position: sticky; top: 110px; padding: 12px; }
+html[data-look="b"] .colside .colhead { flex-direction: column; align-items: stretch; gap: 8px; }
+html[data-look="b"] .colside .colfilters { flex-direction: column; align-items: stretch; gap: 6px; }
+html[data-look="b"] .colside .colfilters label { display: grid; grid-template-columns: 52px 1fr; align-items: center; }
+html[data-look="b"] .colside .colsearch input { max-width: none !important; width: 100%; }
+html[data-look="b"] .colside h2 { font-size: 1rem; }
+html[data-look="b"] .roster { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+html[data-look="b"] .scard { padding: 6px 6px 8px; box-shadow: none; border-bottom: 4px solid var(--rc); }
+html[data-look="b"] .scard .sub { font-size: .72rem; }
+@media (max-width: 900px) {
+  html[data-look="b"] .colwrap { grid-template-columns: 1fr; }
+  html[data-look="b"] .colside { position: static; }
+  html[data-look="b"] .colside .colfilters { flex-direction: row; flex-wrap: wrap; }
+  html[data-look="b"] .colside .colfilters label { display: flex; }
+  html[data-look="b"] .roster { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+}
+@media (prefers-color-scheme: dark) {
+  html[data-look="b"] body { background: radial-gradient(rgba(91,224,160,.07) 1.5px, transparent 1.6px) 0 0 / 22px 22px,
+    linear-gradient(160deg, #0f1b24 0%, #0e1714 55%, #1a1510 100%) fixed; }
+}
+
+/* ---- C: Cozy rows */
+html[data-look="c"] body { background:
+  radial-gradient(circle at 20% 30%, rgba(255,214,150,.25) 0 2px, transparent 3px) 0 0 / 36px 36px,
+  linear-gradient(180deg, #fbf4e6 0%, #f6efe0 100%) fixed; }
+html[data-look="c"] header.top, html[data-look="c"] nav.tabs { background: #f3e7cf; }
+html[data-look="c"] nav.tabs button.on { background: #fbf4e6; }
+html[data-look="c"] .panel, html[data-look="c"] .scard { background: #fffaf0; border-color: #ecdcbd; }
+html[data-look="c"] .roster { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; }
+html[data-look="c"] .scard { display: grid; grid-template-columns: 64px 1fr; column-gap: 10px; row-gap: 1px; text-align: left; align-items: center;
+  padding: 6px 10px; border-left: 5px solid var(--rc); }
+html[data-look="c"] .scard > :first-child { grid-row: 1 / span 5; align-self: center; transform: scale(.82); transform-origin: center; }
+html[data-look="c"] .scard > * { grid-column: 2; margin: 0 !important; }
+html[data-look="c"] .scard > :first-child { grid-column: 1; }
+html[data-look="c"] .scard .nm { font-size: .98rem; }
+html[data-look="c"] .scard .badges { justify-content: flex-start; }
+html[data-look="c"] .scard .stars { font-size: .78rem; }
+@media (prefers-color-scheme: dark) {
+  html[data-look="c"] body { background: radial-gradient(circle at 20% 30%, rgba(255,200,120,.07) 0 2px, transparent 3px) 0 0 / 36px 36px,
+    linear-gradient(180deg, #1d1714 0%, #15110f 100%) fixed; }
+  html[data-look="c"] header.top, html[data-look="c"] nav.tabs { background: #241c17; }
+  html[data-look="c"] nav.tabs button.on { background: #1d1714; }
+  html[data-look="c"] .panel, html[data-look="c"] .scard { background: #2a211b; border-color: #3d3026; }
+}
+/* samples: the bottom time bar takes each look's colours; Dashboard's filters fit one row on a phone */
+html[data-look="a"] .timebar { background: rgba(240, 250, 244, .82); backdrop-filter: blur(8px); }
+html[data-look="b"] .timebar { background: rgba(244, 247, 250, .85); backdrop-filter: blur(8px); }
+html[data-look="c"] .timebar { background: rgba(243, 231, 207, .92); }
+@media (prefers-color-scheme: dark) {
+  html[data-look="a"] .timebar, html[data-look="b"] .timebar { background: rgba(12, 24, 20, .85); }
+  html[data-look="c"] .timebar { background: rgba(36, 28, 23, .92); }
+}
+@media (max-width: 900px) {
+  html[data-look="b"] .colside .colfilters { flex-direction: row; flex-wrap: nowrap; gap: 6px; }
+  html[data-look="b"] .colside .colfilters label { display: flex; flex-direction: column; align-items: stretch; gap: 2px; flex: 1; min-width: 0; font-size: .75rem; }
+  html[data-look="b"] .colside .colfilters select { width: 100%; padding: 5px 6px; }
+}

@@ -700,22 +700,23 @@ function colony() {
     away: (s) => s.busy || s.state === 'hunting', needy: (s) => !!s.dominant };
   const q = String(ui('roster_q', '')).trim().toLowerCase();
   const list = st.slimes.filter(filters[S.filter]).filter((s) => !S.cls || s.class_name === S.cls).filter((s) => !q || `${s.name} ${s.class_name} ${s.rarity} ${s.title}`.toLowerCase().includes(q)).sort(sorters[S.sort]);
-  const TOP = 10;
+  const TOP = LOOK() ? 30 : 10;
   const big = st.slimes.length > TOP;          // a big colony: ten cards, the rest as a compact list
   const opt = (obj, cur) => Object.entries(obj).map(([k, n]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${n}</option>`).join('');
-  return `<div class="row between" style="margin-bottom:10px">
+  const head = `<div class="row between colhead" style="margin-bottom:10px">
     <h2>${st.slimes.length} slimes · ${st.rest.used}/${st.rest.cap} resting · ${st.jobs.hospital.used}/${st.jobs.hospital.beds} in hospital</h2>
-    <div class="row">
+    <div class="row colfilters">
       <label class="f">Sort <select data-sel="sort">${opt({ power: 'Power', level: 'Level', stars: 'Stars', rarity: 'Rarity', hp: 'Lowest HP', morale: 'Lowest morale', name: 'Name' }, S.sort)}</select></label>
       <label class="f">Class <select data-sel="cls"><option value="">All classes</option>${[...new Set(st.slimes.map((s) => s.class_name))].sort().map((c) => `<option value="${esc(c)}" ${S.cls === c ? 'selected' : ''}>${esc(c)} (${st.slimes.filter((s) => s.class_name === c).length})</option>`).join('')}</select></label>
       <label class="f">Show <select data-sel="filter">${opt({ all: 'All', free: 'Not in a party', idle: 'Available', wounded: 'Wounded', away: 'Away', needy: 'Needs something' }, S.filter)}</select></label>
     </div></div>
-  ${big ? `<div class="row" style="margin-bottom:8px"><input type="search" data-ui="roster_q" data-rerender="1" value="${esc(ui('roster_q', ''))}" placeholder="Find a slime (name, class, rarity)" style="max-width:300px"><small class="mute">Showing the top ${Math.min(TOP, list.length)} by ${esc(S.sort)}; the rest are in the list below.</small></div>` : ''}
-  ${moodPanel(st.colony_mood)}
-  <div class="grid roster">${list.slice(0, big ? TOP : list.length).map(card).join('') || '<p class="mute">No slimes match.</p>'}</div>
+  ${big ? `<div class="row colsearch" style="margin-bottom:8px"><input type="search" data-ui="roster_q" data-rerender="1" value="${esc(ui('roster_q', ''))}" placeholder="Find a slime (name, class, rarity)" style="max-width:300px"><small class="mute">Showing the top ${Math.min(TOP, list.length)} by ${esc(S.sort)}; the rest are in the list below.</small></div>` : ''}
+  ${moodPanel(st.colony_mood)}`;
+  const grid = `<div class="grid roster">${list.slice(0, big ? TOP : list.length).map(card).join('') || '<p class="mute">No slimes match.</p>'}</div>
   ${big && list.length > TOP ? `<details class="rosmore" data-keep="moreOpen" ${ui('moreOpen', false) ? 'open' : ''}><summary><b>${list.length - TOP} more slimes</b> <small class="mute">(compact list)</small></summary>
     <div class="slist">${ui('moreOpen', false) ? list.slice(TOP, TOP + S.moreN).map(srow).join('') : ''}</div>
     ${ui('moreOpen', false) && list.length > TOP + S.moreN ? `<button class="btn small" data-act="more_slimes">Show ${Math.min(100, list.length - TOP - S.moreN)} more</button>` : ''}</details>` : ''}`;
+  return LOOK() === 'b' ? `<div class="colwrap"><aside class="colside panel">${head}</aside><div class="colmain">${grid}</div></div>` : head + grid;
 }
 /* Colony mood: slimes by contentment, and who is struggling and why (tap a name to open its card). */
 function moodPanel(m) {
@@ -749,7 +750,7 @@ function card(s) {
   if (s.morale_label === 'broken') b.push(badge('broken morale', 'bad'));
   if (s.sanity_label === 'breaking' || s.sanity_label === 'frayed') b.push(badge(`🧠 ${s.sanity_label}`, s.sanity_label === 'breaking' ? 'bad' : 'warn'));
   if (s.outlook) b.push(badge(`${s.outlook.emoji} ${s.outlook.name}`, 'info'));
-  return `<div class="scard ${S.sel === s.id ? 'sel' : ''}" data-act="sel" data-id="${s.id}">
+  return `<div class="scard r-${s.rarity} ${S.sel === s.id ? 'sel' : ''}" data-act="sel" data-id="${s.id}">
     ${figure(s)}
     <div class="nm">${esc(s.name)}</div><div class="sub">${esc(s.title)} · Lv${s.level}</div>
     <div>${stars(s.stars)}</div>
@@ -1517,8 +1518,8 @@ function notices() {
   if (asks.length) out.push(`<div class="panel flat stack"><b>💬 Requests</b>${asks.map(requestRow).join('')}</div>`);
   if (S.saveFailed) out.push(`<div class="panel flat row between warnbox" role="alert"><span>⚠️ <b>This browser is not keeping your colony</b> (storage is full or blocked, for example in a private window). Progress will be lost when you close the page. Export a save file now.</span><span class="row"><button class="btn small primary" data-act="export">⬇ Export</button></span></div>`);
   if (S.otherTab) out.push(`<div class="panel flat row between warnbox" role="alert"><span>⚠️ <b>Slime Gacha is open in another tab.</b> This tab is paused so the two cannot overwrite each other's progress.</span><span class="row"><button class="btn small primary" data-act="take_over">Load the latest save here</button></span></div>`);
-  if (n && lsGet(LS_NEWS) !== n.id) out.push(`<div class="panel flat row between"><span>🆕 <b>What's new:</b> ${esc(n.text)}</span><button class="btn small" data-act="dismiss_news">Got it</button></div>`);
-  if (backupDue()) { const a = backupAge(); out.push(`<div class="panel flat row between warnbox"><span>💾 ${a === null ? 'You have never exported your colony.' : `Your last backup was ${Math.floor(a)} days ago.`} The only copy lives in this browser: export a save file now and then.</span><span class="row"><button class="btn small primary" data-act="export">⬇ Export</button><button class="btn small" data-act="snooze_backup">Later</button></span></div>`); }
+  if (n && lsGet(LS_NEWS) !== n.id) out.push(`<div class="panel flat row between notice-news"><span>🆕 <b>What's new:</b> ${esc(n.text)}</span><button class="btn small" data-act="dismiss_news">Got it</button></div>`);
+  if (backupDue()) { const a = backupAge(); out.push(`<div class="panel flat row between warnbox notice-backup"><span>💾 ${a === null ? 'You have never exported your colony.' : `Your last backup was ${Math.floor(a)} days ago.`} The only copy lives in this browser: export a save file now and then.</span><span class="row"><button class="btn small primary" data-act="export">⬇ Export</button><button class="btn small" data-act="snooze_backup">Later</button></span></div>`); }
   return out.length ? `<div style="padding:0 16px;max-width:1280px;margin:8px auto 0;width:100%">${out.join('')}</div>` : '';
 }
 /* A post's day plan: eight 3-hour shifts (work / forage / sleep) and up to three "if" rules that win over the slot. */
@@ -2807,6 +2808,10 @@ document.addEventListener('click', async (e) => {
   else location.reload();
 });
 
+/* UI look samples (a, b, c): ?look=a picks one (remembered), ?look=off goes back to the classic look. */
+(() => { try { const m = /[?&]look=([a-z]+)/.exec(location.search); if (m) localStorage.setItem('slimegacha.look', m[1] === 'off' ? '' : m[1]);
+  const l = localStorage.getItem('slimegacha.look'); if (l) document.documentElement.dataset.look = l; } catch (e) { /* no storage */ } })();
+const LOOK = () => document.documentElement.dataset.look || '';
 (async function boot() {
   MOTION.apply();
   let lastMsg = Date.now(), started = Date.now();
