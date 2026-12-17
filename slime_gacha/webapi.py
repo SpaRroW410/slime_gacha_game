@@ -430,7 +430,7 @@ def snapshot(g: Game) -> dict:
         conflicts=[dict(id=c.id, a=c.a, b=c.b, severity=c.severity, age=c.age, reason=c.reason, retry=c.retry, cool=c.cool,
                         brawls=c.brawls, away=[g.slime(i).name for i in (c.a, c.b) if g.slime(i).busy])
                    for c in g.conflicts.conflicts],
-        graveyard=[dict(e, gather=g.can_gather(e)) for e in list(g.graveyard)[-50:]], departed=list(g.departed)[-50:], journal=list(g.journal)[-60:],
+        graveyard=[dict(e, gather=g.can_gather(e)) for e in list(g.graveyard)[-50:]], fallen=len(g.graveyard), departed=list(g.departed)[-50:], journal=list(g.journal)[-60:],
         dungeon=dict(
             best_floor=g.best_floor, boss_every=config.MAIN_BOSS_EVERY, floors=g.intel_report(),
             max_floor=dungeon.MAX_FLOOR, cleared=g.descent_cleared,
