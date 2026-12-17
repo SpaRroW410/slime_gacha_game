@@ -384,17 +384,15 @@ function loadLegacy() { try { return JSON.parse(localStorage.getItem(LS_LEGACY) 
 function pushLegacy(entry) { try { const a = loadLegacy(); a.unshift(entry); localStorage.setItem(LS_LEGACY, JSON.stringify(a.slice(0, 20))); } catch (e) { /* ignore */ } }
 function runSummary() {
   const st = S.state; if (!st) return null;
-  const slimes = st.slimes || [];
-  const alive = slimes.filter((s) => s.state !== 'dead');
-  const dead = slimes.filter((s) => s.state === 'dead');
-  const top = [...alive].sort((a,b)=> (b.power||0)-(a.power||0) || b.level-a.level)[0];
+  const slimes = st.slimes || [];                     // the living colony; the dead are in the graveyard
+  const top = [...slimes].sort((a,b)=> (b.power||0)-(a.power||0) || b.level-a.level)[0];
   const byRarity = {};
   for (const s of slimes) byRarity[s.rarity] = (byRarity[s.rarity]||0)+1;
-  const ach = (st.achievements && st.achievements.unlocked) ? Object.keys(st.achievements.unlocked).length : (st.keeper?.achievements?.length || 0);
+  const ach = (st.keeper?.achievements || []).filter((a) => a.done).length;
   return {
     at: Date.now(), day: (st.day||0)+1, tick: st.tick||0,
-    best_floor: st.best_floor || 0, slimes: slimes.length, alive: alive.length, dead: dead.length,
-    merged: st.sacrifices || 0, keeper_level: st.keeper?.level || 1,
+    best_floor: st.dungeon?.best_floor || 0, slimes: slimes.length, alive: slimes.length, dead: st.fallen ?? (st.graveyard || []).length,
+    merged: st.keeper?.gentle?.sacrifices || 0, keeper_level: st.keeper?.level || 1,
     achievements: ach, top: top ? { name: top.name, level: top.level, rarity: top.rarity, class_name: top.class_name } : null,
     byRarity,
   };
@@ -410,7 +408,6 @@ function retireModal() {
         <div><b>${sum.day}</b><span>Day</span></div>
         <div><b>${sum.best_floor}</b><span>Best floor</span></div>
         <div><b>${sum.slimes}</b><span>Slimes</span></div>
-        <div><b>${sum.alive}</b><span>Alive</span></div>
         <div><b>${sum.dead}</b><span>Fallen</span></div>
         <div><b>${sum.merged}</b><span>Merged</span></div>
         <div><b>${sum.keeper_level}</b><span>Keeper Lv</span></div>
@@ -2354,6 +2351,7 @@ function modalHtml() {
       <div class="log">${logHtml(b.log)}</div></div>
       <footer>${m.battles.length > 1 ? `<button class="btn" data-act="battle_nav" data-d="-1">◀</button><button class="btn" data-act="battle_nav" data-d="1">▶</button>` : ''}<button class="btn primary" data-act="closemodal">Close</button></footer></div>`;
   }
+  if (m.type === 'retire') return retireModal();
   if (m.type === 'relic') return relicWindow(m);
   if (m.type === 'gear') return gearWindow(m);
   if (m.type === 'menu') {

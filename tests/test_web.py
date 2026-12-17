@@ -367,3 +367,24 @@ class TestSlimViews(unittest.TestCase):
         self.assertTrue(next(x for x in full if x["id"] == sid)["detail"])
         self.assertEqual(sum(1 for x in full if x["detail"]), 1)
         self.assertIsNotNone(s.call("wait", {"hours": 1})["save"])        # a change does carry the save
+
+
+class TestColonyChronicle(unittest.TestCase):
+    """The Retire window (Colony Chronicle) reads its numbers from the state."""
+
+    def test_state_counts_every_grave_not_only_the_last_fifty(self):
+        se = session(pulls=0)
+        g = se.game
+        g.graveyard = [dict(id=1000 + i, name=f"G{i}", archetype="mage", rarity="common", stars=1, level=1, tick=0, cause="test")
+                       for i in range(60)]
+        g.sacrifices = 4
+        st = se.call("state")["state"]
+        self.assertEqual(st["fallen"], 60)
+        self.assertEqual(len(st["graveyard"]), 50)
+        self.assertEqual(st["keeper"]["gentle"]["sacrifices"], 4)
+        self.assertIn("best_floor", st["dungeon"])
+
+    def test_the_retire_window_is_drawn(self):
+        app = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "app.js"), encoding="utf-8").read()
+        self.assertIn("if (m.type === 'retire') return retireModal();", app)
+        self.assertNotIn("st.best_floor", app)
