@@ -589,6 +589,13 @@ html[data-look="c"][data-scene="gacha"] body::before { background-image: url(art
 html[data-look="c"][data-scene="parties"] body::before { background-image: url(art/parties-day.svg); }
 html[data-look="c"][data-scene="scout"] body::before { background-image: url(art/scout-day.svg); }
 html[data-look="c"][data-scene="arena"] body::before { background-image: url(art/arena-day.svg); }
+html[data-look="c"][data-scene="pit"] body::before { background-image: url(art/pit-day.svg); }
+html[data-look="c"][data-scene="rift"] body::before { background-image: url(art/rift-day.svg); }
+html[data-look="c"][data-scene="quarry"] body::before { background-image: url(art/quarry-day.svg); }
+html[data-look="c"][data-scene="places"] body::before { background-image: url(art/places-day.svg); }
+html[data-look="c"][data-scene="hunts"] body::before { background-image: url(art/hunts-day.svg); }
+html[data-look="c"][data-scene="training"] body::before { background-image: url(art/training-day.svg); }
+html[data-look="c"][data-scene="library"] body::before { background-image: url(art/library-day.svg); }
 html[data-look="c"][data-scene^="descent"] body::before { background-color: #1b1713; }
 html[data-look="c"][data-scene="descent-1"] body::before { background-image: linear-gradient(rgba(246, 239, 224, .5), rgba(246, 239, 224, .5)), url(art/descent-1.svg); }
 html[data-look="c"][data-scene="descent-2"] body::before { background-image: linear-gradient(rgba(246, 239, 224, .5), rgba(246, 239, 224, .5)), url(art/descent-2.svg); }
@@ -608,6 +615,13 @@ html.motion-off[data-look="c"] body::before { transition: none; animation: none;
   html[data-look="c"][data-scene="parties"] body::before { background-image: url(art/parties-night.svg); }
   html[data-look="c"][data-scene="scout"] body::before { background-image: url(art/scout-night.svg); }
   html[data-look="c"][data-scene="arena"] body::before { background-image: url(art/arena-night.svg); }
+  html[data-look="c"][data-scene="pit"] body::before { background-image: url(art/pit-night.svg); }
+  html[data-look="c"][data-scene="rift"] body::before { background-image: url(art/rift-night.svg); }
+  html[data-look="c"][data-scene="quarry"] body::before { background-image: url(art/quarry-night.svg); }
+  html[data-look="c"][data-scene="places"] body::before { background-image: url(art/places-night.svg); }
+  html[data-look="c"][data-scene="hunts"] body::before { background-image: url(art/hunts-night.svg); }
+  html[data-look="c"][data-scene="training"] body::before { background-image: url(art/training-night.svg); }
+  html[data-look="c"][data-scene="library"] body::before { background-image: url(art/library-night.svg); }
   html[data-look="c"][data-scene="descent-1"] body::before { background-image: linear-gradient(rgba(20, 17, 14, .3), rgba(20, 17, 14, .3)), url(art/descent-1.svg); }
   html[data-look="c"][data-scene="descent-2"] body::before { background-image: linear-gradient(rgba(20, 17, 14, .3), rgba(20, 17, 14, .3)), url(art/descent-2.svg); }
   html[data-look="c"][data-scene="descent-3"] body::before { background-image: linear-gradient(rgba(20, 17, 14, .3), rgba(20, 17, 14, .3)), url(art/descent-3.svg); }

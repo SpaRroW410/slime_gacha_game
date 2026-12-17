@@ -543,10 +543,12 @@ function sceneName() {
   if (!st || st.battle || S.finale) return 'plain';
   if (S.tab === 'gacha') return 'gacha';
   if (S.tab === 'parties') return 'parties';
+  if (S.tab === 'academy') return sub('academy') === 'library' ? 'library' : 'training';
   if (S.tab === 'dungeons') {
     const s = sub('dungeons');
     if (s === 'scouting') return 'scout';
     if (s === 'wave') return 'arena';
+    if (['pit', 'rift', 'quarry', 'places', 'hunts'].includes(s)) return s;
     if (s === 'descent') {
       const d = st.dungeon || {};
       const deep = Math.max(d.best_floor || 0, ...Object.values(d.delves || {}).map((v) => v.floor || 0));
