@@ -388,3 +388,30 @@ class TestColonyChronicle(unittest.TestCase):
         app = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "app.js"), encoding="utf-8").read()
         self.assertIn("if (m.type === 'retire') return retireModal();", app)
         self.assertNotIn("st.best_floor", app)
+
+
+class TestLeavePartyRequest(unittest.TestCase):
+    """Roadmap 115: a granted request to be moved out of a party keeps the slime in the colony and the party honest."""
+
+    def test_granted_request_keeps_the_slime_in_the_colony(self):
+        se = session(pulls=10)
+        g = se.game
+        self.assertTrue(se.call("party_create", {"name": "Moss"})["ok"])
+        pid = se.call("state")["state"]["parties"][0]["id"]
+        ids = [s.id for s in g.slimes()][:5]
+        for i in ids:
+            self.assertTrue(se.call("party_add", {"pid": pid, "id": i})["ok"])
+        s, o = g.slime(ids[0]), g.slime(ids[1])
+        s.request = dict(kind="separate", target=o.id, day=g.day, party=pid, text=f"asks to be moved out of Moss: {o.name} is still on their mind")
+        r = se.call("answer_request", {"id": s.id, "accept": True})
+        self.assertTrue(r["ok"], r.get("error"))
+        st = r["state"] if r.get("state") else se.call("state")["state"]
+        mine = [x for x in st["slimes"] if x["id"] == s.id]
+        self.assertEqual(len(mine), 1)                                       # still in the colony
+        self.assertEqual(mine[0]["state"], "idle")
+        party = st["parties"][0]
+        self.assertEqual(sorted(party["members"]), sorted(ids[1:]))          # the party shows its real size
+        self.assertFalse(party["full"])
+        out = se.call("grind", {"pid": pid, "depth": 1})                     # a party left short says why it cannot go out
+        self.assertFalse(out["ok"])
+        self.assertIn("must be full", out["error"])
