@@ -85,8 +85,6 @@ ROADMAP: List[Dict[str, object]] = [
          text="Hybrid hat features, more faces, optional motion, and a check of every hybrid and mastery mark on a real card."),
     dict(id=116, group="Avatars and checks", title="Phone checks", status="planned",
          text="Typing, scrolling, the time bar and the slime card on a real iPhone and Android phone."),
-    dict(id=117, group="Avatars and checks", title="Store checklist document", status="planned",
-         text="Age ratings, privacy labels, listing text, the odds screen and the TestFlight and Play test steps in one page."),
     dict(id=118, group="Avatars and checks", title="Keep the Pit relevant late", status="planned",
          text="Strong late parties clear Pit waves in about a round: scale the Pit with depth or record that it is an XP farm by design."),
     dict(id=48, group="Later: mobile apps", title="Mobile performance", status="later",
