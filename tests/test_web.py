@@ -390,6 +390,28 @@ class TestColonyChronicle(unittest.TestCase):
         self.assertNotIn("st.best_floor", app)
 
 
+class TestBackdrops(unittest.TestCase):
+    """Every drawing the Cozy look asks for exists, and each Town sub-tab has its own day and night drawing."""
+    WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
+
+    def test_every_drawing_named_in_the_css_exists(self):
+        import re
+        css = open(os.path.join(self.WEB, "style.css"), encoding="utf-8").read()
+        names = set(re.findall(r"url\(art/([\w-]+\.svg)\)", css))
+        self.assertGreater(len(names), 30)
+        for n in names:
+            self.assertTrue(os.path.exists(os.path.join(self.WEB, "art", n)), n)
+
+    def test_each_town_sub_tab_has_a_scene(self):
+        css = open(os.path.join(self.WEB, "style.css"), encoding="utf-8").read()
+        app = open(os.path.join(self.WEB, "app.js"), encoding="utf-8").read()
+        self.assertIn("if (S.tab === 'town')", app)
+        for k in ("buildings", "armory", "relics", "alchemy", "kitchen", "hospital", "sacrifice"):
+            self.assertIn(f"['{k}',", app)
+            for mode in ("day", "night"):
+                self.assertIn(f'[data-scene="town-{k}"] body::before {{ background-image: url(art/town-{k}-{mode}.svg); }}', css)
+
+
 class TestLeavePartyRequest(unittest.TestCase):
     """Roadmap 115: a granted request to be moved out of a party keeps the slime in the colony and the party honest."""
 
