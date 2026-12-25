@@ -83,8 +83,6 @@ ROADMAP: List[Dict[str, object]] = [
          text="The layered SVG slime on the pull reveal, the Memorial and party faces, with a light version for lists."),
     dict(id=114, group="Avatars and checks", title="SVG avatar polish", status="planned",
          text="Hybrid hat features, more faces, optional motion, and a check of every hybrid and mastery mark on a real card."),
-    dict(id=115, group="Avatars and checks", title="Verify the leave-party request", status="planned",
-         text="A granted request to leave a party once seemed to make the slime vanish from the colony; re-check it on the current code."),
     dict(id=116, group="Avatars and checks", title="Phone checks", status="planned",
          text="Typing, scrolling, the time bar and the slime card on a real iPhone and Android phone."),
     dict(id=117, group="Avatars and checks", title="Store checklist document", status="planned",
