@@ -541,6 +541,8 @@ function sceneName() {
   if (S.tab === 'gacha') return 'gacha';
   if (S.tab === 'parties') return 'parties';
   if (S.tab === 'academy') return sub('academy') === 'library' ? 'library' : 'training';
+  if (S.tab === 'people') { const s = sub('people'); return `people-${SUBS.people.some(([k]) => k === s) ? s : 'bonds'}`; }
+  if (S.tab === 'guide' || S.tab === 'about') return S.tab;
   if (S.tab === 'town') { const s = sub('town'); return `town-${SUBS.town.some(([k]) => k === s) ? s : 'armory'}`; }   // town() shows the Armory for an unknown sub-tab
   if (S.tab === 'dungeons') {
     const s = sub('dungeons');
