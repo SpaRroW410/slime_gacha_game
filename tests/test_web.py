@@ -412,6 +412,24 @@ class TestBackdrops(unittest.TestCase):
                 self.assertIn(f'[data-scene="town-{k}"] body::before {{ background-image: url(art/town-{k}-{mode}.svg); }}', css)
 
 
+    def test_community_guide_and_about_have_scenes(self):
+        css = open(os.path.join(self.WEB, "style.css"), encoding="utf-8").read()
+        app = open(os.path.join(self.WEB, "app.js"), encoding="utf-8").read()
+        self.assertIn("if (S.tab === 'people')", app)
+        self.assertIn("if (S.tab === 'guide' || S.tab === 'about') return S.tab;", app)
+        for k in ("people-bonds", "people-keeper", "people-council", "people-records", "guide", "about"):
+            for mode in ("day", "night"):
+                self.assertIn(f'[data-scene="{k}"] body::before {{ background-image: url(art/{k}-{mode}.svg); }}', css)
+
+
+class TestCouncilOnEmptyColony(unittest.TestCase):
+    """Clicking Council with no slimes yet must still redraw the page (it used to leave the previous sub-tab on screen)."""
+
+    def test_load_council_redraws_on_an_empty_colony(self):
+        app = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "app.js"), encoding="utf-8").read()
+        self.assertIn("if (!S.state?.slimes.length) { S.council = null; if (rerender) render(); return; }", app)
+
+
 class TestLeavePartyRequest(unittest.TestCase):
     """Roadmap 115: a granted request to be moved out of a party keeps the slime in the colony and the party honest."""
 

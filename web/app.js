@@ -374,7 +374,7 @@ document.addEventListener('focusin', (e) => { const i = e.target.closest && e.ta
 document.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset && d.dataset.plan) { S.planOpen = S.planOpen || {}; S.planOpen[d.dataset.plan] = d.open; } }, true);   // keep a plan editor open across re-renders
 document.addEventListener('click', (e) => { if (!(e.target.closest && e.target.closest('button.info'))) hideTip(); }, true);
 async function loadCouncil(rerender = true) {
-  if (!S.state?.slimes.length) { S.council = null; return; }
+  if (!S.state?.slimes.length) { S.council = null; if (rerender) render(); return; }     // an empty colony still shows the Council tab
   const r = await backend.call('council', {});
   if (r.ok) S.council = r.result;
   if (rerender) render();
@@ -541,6 +541,8 @@ function sceneName() {
   if (S.tab === 'gacha') return 'gacha';
   if (S.tab === 'parties') return 'parties';
   if (S.tab === 'academy') return sub('academy') === 'library' ? 'library' : 'training';
+  if (S.tab === 'people') { const s = sub('people'); return `people-${SUBS.people.some(([k]) => k === s) ? s : 'bonds'}`; }
+  if (S.tab === 'guide' || S.tab === 'about') return S.tab;
   if (S.tab === 'town') { const s = sub('town'); return `town-${SUBS.town.some(([k]) => k === s) ? s : 'armory'}`; }   // town() shows the Armory for an unknown sub-tab
   if (S.tab === 'dungeons') {
     const s = sub('dungeons');
