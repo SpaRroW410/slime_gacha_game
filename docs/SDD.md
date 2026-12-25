@@ -162,7 +162,7 @@ Dungeons only *generate waves* (lists of scaled `Enemy` copies via `scale_enemy`
 
 | | **The Hollow Descent** (main) | **The Gloop Pit** (grinding) |
 |---|---|---|
-| Purpose | progression, bosses, purple gel, essence | levelling up |
+| Purpose | progression, bosses, purple gel, essence | levelling up: a pure XP farm by design (decided December 2026), so strong late parties clearing it in about a round is intended |
 | Difficulty | floor *f*: stats ×1.15^(f−1) on tier pool 1/2/3 (floors 1–4 / 5–8 / 9+), loot +25 %/floor | depth 1–5 = enemy level (party avg −2 … +2); stats +12 %/level above the tier base |
 | Death | **permadeath** (gear of the fallen is lost unless a survivor recovers it) | none: knocked-out slimes drop to 1 HP but lose XP (40 % of the next level), 25 morale and their gear |
 | XP | split among survivors | every survivor gets 35 % of the wave's XP (full, not split) |
