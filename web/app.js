@@ -519,7 +519,7 @@ function renderNow() {
       ${clk.mode === 'live' ? chip(`⏱ live ×${clk.rate_now}`, 'info') : ''}
       ${fp.available ? chip('🎁 free pull', 'ok') : ''}
       <button class="chip chipbtn" data-act="sound" aria-label="Sound effects" title="Sound effects on/off">${SFX.on ? '🔊' : '🔇'}</button>
-      <button class=\"chip chipbtn\" data-act=\"motion\" aria-label=\"Animations\" title=\"Animations on/off\">${MOTION.on ? '?' : '?'}</button>
+      <button class="chip chipbtn" data-act="motion" aria-label="Animations" title="Animations on/off">${MOTION.on ? '🎞️' : '⏸️'}</button>
       ${st.stress >= 0.1 ? chip(`😖 ${st.stress}`, 'bad') : ''}
     </div>
   </header>

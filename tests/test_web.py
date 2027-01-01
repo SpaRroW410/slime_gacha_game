@@ -495,3 +495,12 @@ class TestSvgAvatarPolish(unittest.TestCase):
         self.assertIn("@keyframes breathe", css)
         self.assertIn("html.motion-off .bigsvg .l-body", css)
 
+
+class TestMotionChip(unittest.TestCase):
+    """The Animations chip in the header shows an icon (it showed '?' for both states)."""
+
+    def test_icons(self):
+        app = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "app.js"), encoding="utf-8").read()
+        self.assertIn("${MOTION.on ? '🎞️' : '⏸️'}", app)
+        self.assertNotIn("MOTION.on ? '?'", app)
+
