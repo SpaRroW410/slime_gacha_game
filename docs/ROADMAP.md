@@ -67,7 +67,17 @@ Python library 2.3 MB, game 0.35 MB, interface under 0.3 MB), under the portals'
 
 ### Later: Android and iOS (phase 2) — Capacitor route, from the QA and mobile planning report
 
-- [ ] **48. Mobile M2: performance** — engine hot spots (+1 day at 250 slimes: 11 s → 0.7 s), slim slime views (the open card fetches its full view), no save in read-only replies and a lazy compact roster are done (PR #36). Still to do: in-place page updates (every render rebuilds the page; scroll and typing are kept) and startup and big-colony turns timed on real low-end phones.  *Done when:* Pyodide startup and big-colony turns are acceptable on a 2 GB Android phone and an iPhone SE.
+- [ ] **48. Mobile M2: performance** — engine hot spots (+1 day at 250 slimes: 11 s → 0.7 s), slim slime views (the open card fetches its full view), no save in read-only replies and a lazy compact roster are done (PR #36). Measured in January 2027 with 300 slimes (desktop Chromium at 4x CPU slowdown; desktop CPython for the engine):
+  - the page redraw is 44 ms on the colony, with one layout, and 10-30 ms on the other tabs;
+  - parsing the 1.2 MB reply (state plus save) takes 14 ms;
+  - a "+1 day" turn takes about 0.2 s, of which building the state was 80 ms. List views now skip the card-only fields instead of building and dropping them, so it is 40 ms (same output, checked by a test).
+
+  Options, not done:
+  - compute each slime's stats once per state build (−8 ms);
+  - slimmer list views (feelings, skills, ascension and trade levels travel for every slime, though lists may not need them; it needs an audit of every screen);
+  - in-place page updates (a big change for the 10-30 ms the redraw costs).
+
+  Still to do: time startup and big-colony turns on real low-end phones.  *Done when:* Pyodide startup and big-colony turns are acceptable on a 2 GB Android phone and an iPhone SE.
 - [ ] **49. Mobile M3: Capacitor shell** — native storage with atomic writes and rotating checksummed backups, lifecycle (save on pause, stop timers), store builds.  *Done when:* builds run on iOS and Android with safe saves.
 - [ ] **50. Mobile M4: store prep and compliance** — odds screen, age-rating answers, privacy labels, listings, regional rules; work through [`docs/STORE_CHECKLIST.md`](STORE_CHECKLIST.md).  *Done when:* TestFlight and Play internal testing builds are submitted.
 - [ ] **51. Mobile M5 (optional): monetization decision** — will real money buy gacha currency? If yes: server-side economy and receipts; if no: stay on-device.  *Done when:* the decision is made and recorded.

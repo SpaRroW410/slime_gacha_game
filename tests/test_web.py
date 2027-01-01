@@ -495,3 +495,42 @@ class TestSvgAvatarPolish(unittest.TestCase):
         self.assertIn("@keyframes breathe", css)
         self.assertIn("html.motion-off .bigsvg .l-body", css)
 
+
+
+class TestLightSlimeViews(unittest.TestCase):
+    """Mobile speed (task 48): the state builds list views without the card-only fields, and they are exactly what the
+    full view trimmed by light_view was."""
+
+    def test_light_views_match_the_trimmed_full_views(self):
+        import random
+        from slime_gacha import items, jobs, specialization
+        from slime_gacha.webapi import bond_index, light_view, slime_view
+        se = session(seed=11, pulls=30, gel=3000)
+        g = se.game
+        g.needs.auto_care = True
+        assert se.call("party_create", {"name": "A"})["ok"]
+        pid = se.call("state", {})["state"]["parties"][0]["id"]
+        se.call("party_fill", {"pid": pid})
+        for _ in range(10):
+            se.call("wait", {"h": 24})                                    # bonds, feelings and moods
+        sl = g.slimes()
+        self.assertGreater(len(g.social.bonds), 3)
+        rng = random.Random(3)
+        for i, s in enumerate(sl[:8]):                                    # relics, gear, a trade, a specialization
+            s.items = {"weapon": items.roll_item(rng, 900 + i, rarity="rare")}
+            s.gear = {"armor": "leather_wrap"}
+            s.job_xp = {next(iter(jobs.JOBS)): 50}
+            s.level, s.class_prof, s.spec_prof = 30, 100.0, 40.0
+            disc = next((d for d in ("sword", "archery", "magic") if (s.archetype, d) in specialization.BY_CLASS), None)
+            if disc:
+                s.spec, s.spec_disc = specialization.BY_CLASS[(s.archetype, disc)], disc
+        g.relations.rel[frozenset((sl[0].id, sl[1].id))] = dict(kind="friend", since=0)
+        self.assertTrue(any(s.spec for s in sl[:8]))
+        idx = bond_index(g)
+        for s in sl:
+            full = light_view(slime_view(g, s, idx))
+            light = light_view(slime_view(g, s, idx, light=True))
+            self.assertEqual(json.dumps(light, sort_keys=True), json.dumps(full, sort_keys=True), s.name)
+        st = se.call("state", {})["state"]
+        self.assertTrue(all(v["detail"] is False for v in st["slimes"]))
+        self.assertNotIn("relations", st["slimes"][0])

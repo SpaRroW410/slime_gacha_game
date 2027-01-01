@@ -77,69 +77,86 @@ def _ability_card(s, k: str) -> dict:
                 spell=k in s.spells, rarity=k in attributes.rarity_skills(s))
 
 
-def slime_view(g: Game, s, idx: Optional[dict] = None) -> dict:
+def slime_view(g: Game, s, idx: Optional[dict] = None, light: bool = False) -> dict:
+    """The slime for the page. light=True builds only what lists, parties and avatars use (see light_view); the card gets the rest."""
     st = s.max_stats()
     a = s.arch
     party = g.parties.party_of(s.id)
     lv = sparring.style_levels(s)
-    return dict(
-        id=s.id, name=s.name, archetype=s.archetype, class_name=a.name, emoji=a.emoji, title=s.title(),
-        rarity=s.rarity, stars=s.stars, level=s.level, level_cap=s.level_cap, stage=s.stage,
-        xp=s.xp, xp_next=s.xp_needed(s.level), total_xp=s.total_xp,
+    v = dict(
+        id=s.id,
+        name=s.name,
+        archetype=s.archetype,
+        class_name=a.name,
+        emoji=a.emoji,
+        title=s.title(),
+        rarity=s.rarity,
+        stars=s.stars,
+        level=s.level,
+        stage=s.stage,
+        xp=s.xp,
+        xp_next=s.xp_needed(s.level),
         job=(dict(key=s.job, name=jobs_mod.JOBS[s.job].name, emoji=jobs_mod.JOBS[s.job].emoji, foraging=(s.state == "hunting")) if s.job else None),
         job_levels={k: jobs_mod.level(s, k) for k in jobs_mod.JOBS},
         passives=[p.key for p in passives_mod.PASSIVES if p.earned(g, s)],      # keys only: the definitions travel once (state.passive_defs)
-        trades=[dict(key=k, name=j.name, emoji=j.emoji, level=jobs_mod.level(s, k), xp=s.job_xp.get(k, 0), talent=s.archetype in j.talents,
-                     floor=jobs_mod.xp_for(jobs_mod.level(s, k)),
-                     next=(jobs_mod.xp_for(jobs_mod.level(s, k) + 1) if jobs_mod.level(s, k) < config.JOB_MAX_LEVEL else None),
-                     max=config.JOB_MAX_LEVEL, current=(s.job == k))
-                for k, j in jobs_mod.JOBS.items() if s.job_xp.get(k, 0) > 0 or s.job == k],
-        is_vice=(s.id == g.vice), color=s.color, hp=s.hp, max_hp=s.max_hp, stats=st, state=s.state, in_dungeon=s.in_dungeon, busy=s.busy,
-        behavior=s.behavior, traits=list(s.traits), grounded=s.grounded, merged=s.merged, wins=s.wins, fights=g.recent_fights(s), can_pull=g.can_pull_in(s),
-        needs={k: round(s.needs.get(k)) for k in config.NEED_ORDER}, dominant=s.needs.dominant(),
-        row=(s.row or battle_default_row(s)), row_set=s.row, ward=s.id in g.ward, refuse_job=g.refusal(s, "job"), refuse_dungeon=g.refusal(s, "dungeon"),
-        mood=s.mood_label(), power=(tp := power_mod.total_power(s))["total"], power_tag=power_mod.display(tp["total"]), power_parts=tp["parts"], power_mult=tp["multiplier"],
-        morale=round(s.morale), morale_label=SocialEngine.morale_label(s.morale),
-        goal=(s.goal or {}).get("text", ""), request=s.request, trust=round(s.trust), memories=memory_mod.recent(s), sanity=round(s.sanity), sanity_max=config.SANITY_MAX[s.rarity], sanity_label=sanity_mod.label(s), mood_cap=round(sanity_mod.mood_cap(s), 2),
-        talked=bool(s.cared.get("day") == g.day and s.cared.get("talk")),
-        praised=bool(s.cared.get("day") == g.day and s.cared.get("praise")),
+        is_vice=(s.id == g.vice),
+        color=s.color,
+        hp=s.hp,
+        max_hp=s.max_hp,
+        stats=st,
+        state=s.state,
+        in_dungeon=s.in_dungeon,
+        busy=s.busy,
+        traits=list(s.traits),
+        grounded=s.grounded,
+        can_pull=g.can_pull_in(s),
+        needs={k: round(s.needs.get(k)) for k in config.NEED_ORDER},
+        dominant=s.needs.dominant(),
+        row=(s.row or battle_default_row(s)),
+        ward=s.id in g.ward,
+        refuse_job=g.refusal(s, "job"),
+        refuse_dungeon=g.refusal(s, "dungeon"),
+        mood=s.mood_label(),
+        power=(tp := power_mod.total_power(s))["total"],
+        power_tag=power_mod.display(tp["total"]),
+        morale=round(s.morale),
+        morale_label=SocialEngine.morale_label(s.morale),
+        request=s.request,
+        sanity_label=sanity_mod.label(s),
         grief=[dict(name=x["name"], depth=round(x["depth"]), days=g.day - x["day"]) for x in s.grief],
-        hobby=routine_mod.hobby(s)[1], hatch_in=rituals_mod.next_hatch_in(g, s), coping=coping_mod.STYLE_TEXT[coping_mod.style(s)], coping_healthy=coping_mod.style(s) not in ("vent", "dwell"), burnt=meaning_mod.burned_out(s),
-        meaning=({k: round(v, 2) for k, v in meaning_mod.scores(s).items()} if s.life and s.life.get("days") else None),
-        morale_factor=round(SocialEngine.morale_factor(s.morale), 2),
         abilities=[_ability_card(s, k) for k in s.known_abilities()],
-        spells=list(s.spells), spell_names=spells.names_for(s), spell_style=spells.name_style(s.archetype), spell_stage={k: spells.mutation_stage(get_ability(k), elements.slime_mastery(s, get_ability(k).element)) for k in s.spells if get_ability(k).element},
-        attuned=list(s.attuned),
+        spells=list(s.spells),
+        spell_names=spells.names_for(s),
+        spell_stage={k: spells.mutation_stage(get_ability(k), elements.slime_mastery(s, get_ability(k).element)) for k in s.spells if get_ability(k).element},
         mastery={b: elements.basic_level(s, b) for b in s.attuned},
-        mastery_cap=elements.mastery_cap(s), element_slots=elements.slot_count(s),
-        mastery_paused=(elements.stars_to_resume(s) if elements.mastery_paused(s) else None),
-        can_master=elements.can_master(s), style=lv, style_label=sparring.style_label(s),
-        style_xp={d.key: dict(zip(("xp", "next"), sparring.style_progress(s, d.key))) for d in sparring.DISCIPLINES},
-        style_cap=g.buildings.style_cap(),
-        content=round(s.content), content_label=emotions.content_label(s),
+        mastery_cap=elements.mastery_cap(s),
+        can_master=elements.can_master(s),
+        style=lv,
         feelings=[dict(key=k, name=emotions.EMOTIONS[k].name, emoji=emotions.EMOTIONS[k].emoji,
                        value=round(v), kind=emotions.EMOTIONS[k].kind, why=emotions.causes(s, k)) for k, v in
                   sorted(s.emotions.items(), key=lambda kv: -kv[1]) if v >= 3],
-        feeling_effects={k: round(100 * (m - 1)) for k, m in emotions.modifiers(s)[0].items() if abs(m - 1) >= 0.01},
-        awareness=(dict(stage=awakening.stage(s), name=awakening.STAGE_NAME[awakening.stage(s)],
-                        points=round(s.awareness, 1), temperament=awakening.outcome(s),
-                        outcome=awakening.OUTCOME_NAME.get(awakening.outcome(s), ""),
-                        why=(awakening.why(s) if awakening.outcome(s) else ""), despair_stage=awakening.despair_stage(s),
-                        life={k: round(v, 2) for k, v in awakening.scores(s).items()} if s.life and s.life.get("days") else None)
-                   if awakening.candidate(s) else None),
-        **_ties_view(g, s, idx),
-        parents=list(s.parents), parent_names=list(s.parent_names), generation=s.generation,
-        merge_bonus=dict(s.merge_bonus), core=s.core_stats(),
-        stamina=s.stamina, max_stamina=s.max_stamina, mana=s.mana, max_mana=s.max_mana, buffs=[dict(b) for b in s.buffs], potion_slots=attributes.potion_slots(s),
-        star_attrs=attributes.star_attributes(s),
-        next_star_attr=next(({"star": i + 2, "label": attributes.ATTR_LABEL[k], "value": v}
-                             for i, (k, v) in enumerate(attributes.STAR_ATTRS.get(s.archetype, []))
-                             if s.stars < i + 2), None),
-        rarity_skills=[dict(key=k, name=get_ability(k).name, desc=get_ability(k).description)
-                       for k in attributes.rarity_skills(s)],
-        next_rarity_skill=(get_ability(attributes.RARITY_SKILLS[s.archetype][config.RARITIES.index(s.rarity)]).name
-                           if s.rarity != "legendary" and s.archetype in attributes.RARITY_SKILLS else None),
-        prof=dict(value=round(s.class_prof), idle=s.prof_idle,
+        stamina=s.stamina,
+        mana=s.mana,
+        buffs=[dict(b) for b in s.buffs],
+        potion_slots=attributes.potion_slots(s),
+        ascend=dict(next_rarity=ascension.next_rarity(s.rarity), rarity_cost=ascension.rarity_cost(s),
+                    rarity_ready=(s.level >= config.RARITY_ASCEND_LEVEL and s.stars >= config.MAX_STARS), rarity_level=config.RARITY_ASCEND_LEVEL,
+                    star_cost=ascension.star_cost(s), star_level=ascension.star_level(s), chamber=ascension.chamber_yield(s, g.buildings.level("chamber"))),
+        gear=dict(s.gear),
+        items={k: _item_view(v, s) for k, v in s.items.items()},
+        task=s.task,
+        party=(party.id if party else None),
+        discipline=a.discipline,
+        train_style=_train_style(g, s, a.discipline),
+        progress=s.progress,
+        outlook=_outlook_view(s),
+        spec=(dict(key=s.spec, name=specialization.SPECS[s.spec].name, emoji=specialization.SPECS[s.spec].emoji,
+                   disc=s.spec_disc) if s.spec in specialization.SPECS else None),
+        spec_options=[dict(discipline=r["discipline"], style=r["style"], name=r["spec"].name, emoji=r["spec"].emoji,
+                           ability=get_ability(r["spec"].ability).name, ok=r["ok"], reason=r["reason"],
+                           level=r["level"], desc=r["spec"].description) for r in specialization.options(s)],
+        prof=(dict(value=round(s.class_prof), earned=attributes.pure_earned(s), hybrid=(dict(value=round(s.spec_prof)) if s.spec else None))
+              if light else dict(value=round(s.class_prof), idle=s.prof_idle,
                   drill={d.key: [g.academy.drill_gain(s, d.key, i + 1) for i in range(len(config.DRILL_TIERS))]
                          for d in sparring.DISCIPLINES}, earned=attributes.pure_earned(s), floor=config.PROF_FLOOR,
                   both=config.PROF_BOTH_CAPSTONES, one=config.PROF_ONE_CAPSTONE,
@@ -151,23 +168,83 @@ def slime_view(g: Game, s, idx: Optional[dict] = None) -> dict:
                                                         usable=True)
                                          if k else None)(attributes.hybrid_capstone(s)),
                                name=(specialization.SPECS[s.spec].name if s.spec in specialization.SPECS else ""))
-                          if s.spec else None)),
+                          if s.spec else None))),
+    )
+    if light:                                      # lists, parties and avatars: the card-only fields are never built
+        v["children"] = list((idx or {}).get("kids", {}).get(s.id, []))          # the one tie field lists use
+        return v
+    v.update(
+        level_cap=s.level_cap,
+        total_xp=s.total_xp,
+        trades=[dict(key=k, name=j.name, emoji=j.emoji, level=jobs_mod.level(s, k), xp=s.job_xp.get(k, 0), talent=s.archetype in j.talents,
+                     floor=jobs_mod.xp_for(jobs_mod.level(s, k)),
+                     next=(jobs_mod.xp_for(jobs_mod.level(s, k) + 1) if jobs_mod.level(s, k) < config.JOB_MAX_LEVEL else None),
+                     max=config.JOB_MAX_LEVEL, current=(s.job == k))
+                for k, j in jobs_mod.JOBS.items() if s.job_xp.get(k, 0) > 0 or s.job == k],
+        behavior=s.behavior,
+        merged=s.merged,
+        wins=s.wins,
+        fights=g.recent_fights(s),
+        row_set=s.row,
+        power_parts=tp["parts"],
+        power_mult=tp["multiplier"],
+        goal=(s.goal or {}).get("text", ""),
+        trust=round(s.trust),
+        memories=memory_mod.recent(s),
+        sanity=round(s.sanity),
+        sanity_max=config.SANITY_MAX[s.rarity],
+        mood_cap=round(sanity_mod.mood_cap(s), 2),
+        talked=bool(s.cared.get("day") == g.day and s.cared.get("talk")),
+        praised=bool(s.cared.get("day") == g.day and s.cared.get("praise")),
+        hobby=routine_mod.hobby(s)[1],
+        hatch_in=rituals_mod.next_hatch_in(g, s),
+        coping=coping_mod.STYLE_TEXT[coping_mod.style(s)],
+        coping_healthy=coping_mod.style(s) not in ("vent", "dwell"),
+        burnt=meaning_mod.burned_out(s),
+        meaning=({k: round(v, 2) for k, v in meaning_mod.scores(s).items()} if s.life and s.life.get("days") else None),
+        morale_factor=round(SocialEngine.morale_factor(s.morale), 2),
+        spell_style=spells.name_style(s.archetype),
+        attuned=list(s.attuned),
+        element_slots=elements.slot_count(s),
+        mastery_paused=(elements.stars_to_resume(s) if elements.mastery_paused(s) else None),
+        style_label=sparring.style_label(s),
+        style_xp={d.key: dict(zip(("xp", "next"), sparring.style_progress(s, d.key))) for d in sparring.DISCIPLINES},
+        style_cap=g.buildings.style_cap(),
+        content=round(s.content),
+        content_label=emotions.content_label(s),
+        feeling_effects={k: round(100 * (m - 1)) for k, m in emotions.modifiers(s)[0].items() if abs(m - 1) >= 0.01},
+        awareness=(dict(stage=awakening.stage(s), name=awakening.STAGE_NAME[awakening.stage(s)],
+                        points=round(s.awareness, 1), temperament=awakening.outcome(s),
+                        outcome=awakening.OUTCOME_NAME.get(awakening.outcome(s), ""),
+                        why=(awakening.why(s) if awakening.outcome(s) else ""), despair_stage=awakening.despair_stage(s),
+                        life={k: round(v, 2) for k, v in awakening.scores(s).items()} if s.life and s.life.get("days") else None)
+                   if awakening.candidate(s) else None),
+        **_ties_view(g, s, idx),
+        parents=list(s.parents),
+        parent_names=list(s.parent_names),
+        generation=s.generation,
+        merge_bonus=dict(s.merge_bonus),
+        core=s.core_stats(),
+        max_stamina=s.max_stamina,
+        max_mana=s.max_mana,
+        star_attrs=attributes.star_attributes(s),
+        next_star_attr=next(({"star": i + 2, "label": attributes.ATTR_LABEL[k], "value": v}
+                             for i, (k, v) in enumerate(attributes.STAR_ATTRS.get(s.archetype, []))
+                             if s.stars < i + 2), None),
+        rarity_skills=[dict(key=k, name=get_ability(k).name, desc=get_ability(k).description)
+                       for k in attributes.rarity_skills(s)],
+        next_rarity_skill=(get_ability(attributes.RARITY_SKILLS[s.archetype][config.RARITIES.index(s.rarity)]).name
+                           if s.rarity != "legendary" and s.archetype in attributes.RARITY_SKILLS else None),
         weapons=dict(memory=list(s.weapon_memory), slots=config.WEAPON_MEMORY, favourite=items_mod.favourite_family(s),
                      proficiency={f: dict(uses=s.proficiency.get(f, 0), level=items_mod.proficiency_level(s, f))
                                   for f in items_mod.FAMILIES if s.proficiency.get(f, 0) or f in s.weapon_memory}),
-        ascend=dict(next_rarity=ascension.next_rarity(s.rarity), rarity_cost=ascension.rarity_cost(s),
-                    rarity_ready=(s.level >= config.RARITY_ASCEND_LEVEL and s.stars >= config.MAX_STARS), rarity_level=config.RARITY_ASCEND_LEVEL,
-                    star_cost=ascension.star_cost(s), star_level=ascension.star_level(s), chamber=ascension.chamber_yield(s, g.buildings.level("chamber"))),
-        gear=dict(s.gear), gear_sets=equipment.set_status(s.gear), items={k: _item_view(v, s) for k, v in s.items.items()}, task=s.task, hunt=(s.hunt.to_dict() if s.hunt else None),
-        party=(party.id if party else None), can_evolve=can_evolve(s),
-        evolve_cost=(evolve_cost(s) if can_evolve(s) else None), discipline=a.discipline, train_style=_train_style(g, s, a.discipline),
-        progress=s.progress, exp=dict(s.exp), outlook=_outlook_view(s),
-        spec=(dict(key=s.spec, name=specialization.SPECS[s.spec].name, emoji=specialization.SPECS[s.spec].emoji,
-                   disc=s.spec_disc) if s.spec in specialization.SPECS else None),
-        spec_options=[dict(discipline=r["discipline"], style=r["style"], name=r["spec"].name, emoji=r["spec"].emoji,
-                           ability=get_ability(r["spec"].ability).name, ok=r["ok"], reason=r["reason"],
-                           level=r["level"], desc=r["spec"].description) for r in specialization.options(s)],
+        gear_sets=equipment.set_status(s.gear),
+        hunt=(s.hunt.to_dict() if s.hunt else None),
+        can_evolve=can_evolve(s),
+        evolve_cost=(evolve_cost(s) if can_evolve(s) else None),
+        exp=dict(s.exp),
     )
+    return v
 
 
 def _item_view(it, holder=None) -> dict:
@@ -356,7 +433,7 @@ def light_view(v: dict) -> dict:
 def snapshot(g: Game) -> dict:
     idx = bond_index(g)
     sel = getattr(g, "detail_id", None)
-    slimes = [dict(slime_view(g, s, idx), trouble=g.trouble(s)) if s.id == sel else light_view(slime_view(g, s, idx)) for s in g.slimes()]
+    slimes = [dict(slime_view(g, s, idx), trouble=g.trouble(s)) if s.id == sel else light_view(slime_view(g, s, idx, light=True)) for s in g.slimes()]
     for v in slimes:
         v.setdefault("detail", True)
     parties = [dict(id=p.id, name=p.name, members=list(p.members), full=len(p.members) == g.parties.size,
