@@ -121,7 +121,7 @@ function actBadge(s) {
 }
 function avatar(s, cls = '') {
   const small = /(^|\s)(sm|xs|list)(\s|$)/.test(cls);             // 'list' = a colony card: the 64 px size, drawn light
-  if (small && SVG_AV.classes.includes(s.archetype)) {               // lists and small faces: the light SVG (roadmap 113)
+  if (small) {               // lists and small faces: the light SVG (roadmap 113)
     const st = s.state === 'sleeping' || s.state === 'resting' ? s.state : '';
     return `<div class="blob svgav ${st} ${cls}">${SVG_AV.renderLight(svgCfg(s))}${cls.includes('nobadge') ? '' : actBadge(s)}</div>`;
   }
@@ -131,14 +131,14 @@ function avatar(s, cls = '') {
   return `<div class="blob ${s.rarity} ${st} ${cls} ${faceClass(s)} ${g.front ? 'geared' : ''}" style="--c:${c}">${g.back || ''}<div class="body"><i></i><i></i></div><div class="mouth"></div>${g.front || `<span class="em">${s.emoji}</span>`}${cls.includes('nobadge') ? '' : actBadge(s)}</div>`;
 }
 /* The big avatar (slime card): the layered SVG from avatar-svg.js, with the face chosen from the slime's state and feelings. A class the
-   SVG does not know (a mod) keeps the small CSS avatar. */
+   SVG does not know (a mod) is drawn in its own colour with its emoji in place of the hat. */
 function svgEmotion(s) {
   if (s.state === 'sleeping' || s.state === 'resting') return 'sleeping';
   const f = (s.feelings || [])[0];
   if (f && f.value >= 50) {
-    if (['anger', 'determination'].includes(f.key)) return 'angry';
-    if (['sadness', 'loneliness', 'guilt', 'fear', 'dread', 'anxiety'].includes(f.key)) return 'sad';
-    if (['joy', 'pride', 'affection', 'wonder'].includes(f.key)) return 'happy';
+    const face = { anger: 'angry', determination: 'determined', fear: 'scared', dread: 'scared', anxiety: 'scared', pride: 'proud',
+      joy: 'joyful', affection: 'joyful', wonder: 'joyful', sadness: 'sad', loneliness: 'sad', guilt: 'sad' }[f.key];
+    if (face) return face;
   }
   return s.mood === 'miserable' ? 'miserable' : s.mood === 'grumpy' ? 'sad' : 'happy';
 }
@@ -146,21 +146,19 @@ function svgCfg(s) {
   const p = s.prof || {}, h = p.hybrid || {};
   return { cls: s.archetype, rarity: s.rarity, stars: s.stars || 1, stage: Math.min(2, s.stage || 0), emotion: svgEmotion(s),
     hybrid: s.spec && s.spec.disc ? s.spec.disc : null, capstone: !!((p.earned && p.value >= 70) || (h.capstone && h.capstone.usable)),
-    mastery: (p.value || 0) >= 100, hybridMastery: (h.value || 0) >= 100 };
+    mastery: (p.value || 0) >= 100, hybridMastery: (h.value || 0) >= 100,
+    color: CLASS_COLORS[s.archetype] || hashColor(s.archetype), emoji: s.emoji, tint: s.color || '' };   // colour and emoji: a mod class; tint: the player's colour
 }
 function bigAvatar(s) {
-  if (!SVG_AV.classes.includes(s.archetype)) return figure(s, 'big');
   return `<span class="figwrap bigsvg">${SVG_AV.render(svgCfg(s))}${ptag(s)}</span>`;
 }
-/* The pull reveal: the full SVG at 96 px (a mod class keeps the CSS avatar). */
-const pullAvatar = (s) => SVG_AV.classes.includes(s.archetype) ? `<span class="pullsvg">${SVG_AV.render(svgCfg(s))}</span>` : avatar(s);
+/* The pull reveal: the full SVG at 96 px. */
+const pullAvatar = (s) => `<span class="pullsvg">${SVG_AV.render(svgCfg(s))}</span>`;
 /* The three-digit power tag (001-999) shown beside a slime's figure; the full number and parts are on its card. */
 const ptag = (s) => `<span class="ptag t${Math.min(4, Math.floor(s.power_tag / 250) + 1)}" title="Total power ${s.power}">⚡${String(s.power_tag).padStart(3, '0')}</span>`;
 const figure = (s, cls = '') => `<span class="figwrap">${avatar(s, cls)}${ptag(s)}</span>`;
-function ghost(g) { // graveyard entry: the full SVG, asleep and faded (a mod class keeps the CSS ghost)
-  if (SVG_AV.classes.includes(g.archetype)) return `<span class="ghostsvg">${SVG_AV.render({ cls: g.archetype, rarity: g.rarity, stars: g.stars || 1, stage: 0, emotion: 'sleeping' })}</span>`;
-  const c = CLASS_COLORS[g.archetype] || hashColor(g.archetype);
-  return `<div class="blob sm dead" style="--c:${c}"><div class="body"><i></i><i></i></div></div>`;
+function ghost(g) { // graveyard entry: the full SVG, asleep and faded
+  return `<span class="ghostsvg">${SVG_AV.render({ cls: g.archetype, rarity: g.rarity, stars: g.stars || 1, stage: 0, emotion: 'sleeping', color: CLASS_COLORS[g.archetype] || hashColor(g.archetype) })}</span>`;
 }
 
 /* ---------------------------------------------------------------- sound: tiny synthesized effects (no audio files), off with the speaker chip */
