@@ -34,7 +34,9 @@ As of 27 October 2026:
 
 - [~] **1. Floor-50 playtest and balance (now to floor 100)** — harness `tools/playtest.py` and report § 6 below are done; an AI bug that wasted opening turns on buffs is fixed. The Deep Hollow (51-100) is tuned from simulations without gear only (task 93): it needs a geared playthrough too.
   Re-run on the current code (equal star levels, formations, one-day sessions): floor 50 needs level 57 / 50 / 41 / 31 / 25 for common / uncommon / rare / epic / legendary, ~130-186 real hours at x3; smoothness 0.132 (limit 0.22).
-  *Done when:* the real descent to floor 50 has been played through (with gear, elements, scouting) and the follow-ups below are closed. Left: extend the harness (or a hand playthrough) to gear, relics, elements and potions. For the hand playthrough, Menu > Playtest recorder (off by default) writes every fight and trip event into the save; Export playtest log gives a .json file to share.
+  *Done when:* the real descent to floor 50 has been played through (with gear, elements, scouting) and the follow-ups below are closed. The harness now covers gear, relics, elements and potions too (`python3 tools/playtest.py --geared`, January 2027; § 6 "Geared run"). Left: task 123, the balance question that run raised. For the hand playthrough, Menu > Playtest recorder (off by default) writes every fight and trip event into the save; Export playtest log gives a .json file to share.
+
+- [ ] **123. Decide: is the geared Deep Hollow too easy?** — the geared run (§ 6) shows a fully kitted party needs 20-50 fewer levels below floor 50. An epic party clears floor 100 at level 80 and a legendary one at level 50 (78 without potions), while the Deep Hollow was built for level 150 (task 93). Common, uncommon and rare parties stay walled in the 80s and 90s even geared, as intended. Potions are the biggest lever: grade-5 potions in every slot alone take a level-80 legendary party from a 17% to a 100% win on floor 100. Options: keep it (gear and potions are the reward for preparing), soften grade 4-5 potions or the number of potion slots, or let deep-floor threat grow faster. *Needs Mukul.*  *Done when:* decided, and any change re-checked with `--geared`.
 
 ### Web portals — CrazyGames, Poki, MSN Games and similar sites; opt-in reward ads and small banners only
 
@@ -65,7 +67,17 @@ Python library 2.3 MB, game 0.35 MB, interface under 0.3 MB), under the portals'
 
 ### Later: Android and iOS (phase 2) — Capacitor route, from the QA and mobile planning report
 
-- [ ] **48. Mobile M2: performance** — engine hot spots (+1 day at 250 slimes: 11 s → 0.7 s), slim slime views (the open card fetches its full view), no save in read-only replies and a lazy compact roster are done (PR #36). Still to do: in-place page updates (every render rebuilds the page; scroll and typing are kept) and startup and big-colony turns timed on real low-end phones.  *Done when:* Pyodide startup and big-colony turns are acceptable on a 2 GB Android phone and an iPhone SE.
+- [ ] **48. Mobile M2: performance** — engine hot spots (+1 day at 250 slimes: 11 s → 0.7 s), slim slime views (the open card fetches its full view), no save in read-only replies and a lazy compact roster are done (PR #36). Measured in January 2027 with 300 slimes (desktop Chromium at 4x CPU slowdown; desktop CPython for the engine):
+  - the page redraw is 44 ms on the colony, with one layout, and 10-30 ms on the other tabs;
+  - parsing the 1.2 MB reply (state plus save) takes 14 ms;
+  - a "+1 day" turn takes about 0.2 s, of which building the state was 80 ms. List views now skip the card-only fields instead of building and dropping them, so it is 40 ms (same output, checked by a test).
+
+  Options, not done:
+  - compute each slime's stats once per state build (−8 ms);
+  - slimmer list views (feelings, skills, ascension and trade levels travel for every slime, though lists may not need them; it needs an audit of every screen);
+  - in-place page updates (a big change for the 10-30 ms the redraw costs).
+
+  Still to do: time startup and big-colony turns on real low-end phones.  *Done when:* Pyodide startup and big-colony turns are acceptable on a 2 GB Android phone and an iPhone SE.
 - [ ] **49. Mobile M3: Capacitor shell** — native storage with atomic writes and rotating checksummed backups, lifecycle (save on pause, stop timers), store builds.  *Done when:* builds run on iOS and Android with safe saves.
 - [ ] **50. Mobile M4: store prep and compliance** — odds screen, age-rating answers, privacy labels, listings, regional rules; work through [`docs/STORE_CHECKLIST.md`](STORE_CHECKLIST.md).  *Done when:* TestFlight and Play internal testing builds are submitted.
 - [ ] **51. Mobile M5 (optional): monetization decision** — will real money buy gacha currency? If yes: server-side economy and receipts; if no: stay on-device.  *Done when:* the decision is made and recorded.
@@ -658,6 +670,41 @@ so this overstates the grind a little.
    rare ~273 (~182 h), legendary ~220 (~147 h): about a week of continuous dungeon time for any rarity (live mode keeps parties
    working while the page is closed), instead of months.
 
+### Geared run (January 2027)
+
+`python3 tools/playtest.py --geared --rarity R --trials 16` compares the bare party with the kit a well-prepared player has at
+that depth (`KIT` in the script): Armory gear of the tier they can buy, merge or find; one relic per slot that fits the class,
+at level 10 of its stars, with its elemental mod on the floor's weakness; attunement and one spell of that element at the
+mastery cap (3 stars and up); potions of the lab's grade in every potion slot; scouted. Below floor 85 a 5-star legendary wears
+ego relics, which opens levels 101-150. Cells are the minimum party level, bare → geared (">100": not winnable at the cap).
+
+| Floor | Kit (armory / relics / potions) | Element | Common | Uncommon | Rare | Epic | Legendary |
+|---|---|---|---|---|---|---|---|
+| 10 | T1 / common 1★ / G1 | water | 11 → 6 | 11 → 5 | 10 → 4 | 6 → 1 | 1 → 1 |
+| 20 | T2 / uncommon 2★ / G2 | wind | 23 → 11 | 24 → 12 | 18 → 11 | 11 → 8 | 11 → 3 |
+| 30 | T3 / rare 3★ / G3 | earth | 29 → 13 | 30 → 17 | 25 → 14 | 21 → 11 | 11 → 6 |
+| 40 | T3 / rare 4★ / G3 | fire | 50 → 25 | 50 → 25 | 41 → 25 | 31 → 25 | 28 → 21 |
+| 50 | T3 / rare 4★ / G3 | fire | 50 → 29 | 43 → 25 | 40 → 25 | 31 → 23 | 22 → 11 |
+| 60 | T4 / epic 4★ / G4 | wind | 70 → 31 | 69 → 31 | 51 → 30 | 36 → 25 | 31 → 22 |
+| 70 | T4 / epic 5★ / G4 | wind | >100 → 50 | >100 → 50 | 98 → 50 | 80 → 38 | 50 → 31 |
+| 80 | T4 / epic 5★ / G4 | fire | >100 → 80 | >100 → 71 | >100 → 50 | 83 → 46 | 50 → 31 |
+| 85 | T4 / epic 5★ / G4 | fire | >100 → >100 | >100 → >100 | >100 → 93 | >100 → 80 | 87 → 50 |
+| 90 | T5 / legendary 5★ / G5 (ego relics once a legendary has 5★) | water | >100 → 82 | >100 → 80 | >100 → 80 | >100 → 56 | 78 → 47 |
+| 95 | T5 / legendary 5★ / G5 (ego relics once a legendary has 5★) | water | >100 → >100 | >100 → >100 | >100 → >100 | >100 → 75 | 88 → 46 |
+| 100 | T5 / legendary 5★ / G5 (ego relics once a legendary has 5★) | fire | >100 → >100 | >100 → >100 | >100 → >100 | >100 → 80 | >100 → 50 |
+
+What it shows:
+
+1. **Down to floor 50 the kit is worth 10-20 levels** (common 50 → 29, rare 40 → 25, legendary 22 → 11 for floor 50).
+2. **Below floor 50 it is worth 20-50 levels.** An epic party clears floor 100 at level 80 and a legendary one at level 50,
+   while the Deep Hollow was built for level 150. (At level 50 a legendary has 4 stars, so it cannot wear ego relics yet:
+   the legendary relics, gear, element and potions are enough.) Common, uncommon and rare parties stay walled in the 80s and 90s even geared.
+   Whether that is too easy is task 123.
+3. **Potions are the biggest single lever, relics next.** On floor 100 a level-80 legendary party wins 17% bare; with only the
+   kit's relics 67%, only the element 17%, only the gear 0%, only the potions 100%.
+4. **Required levels bunch at 25, 50 and 80.** Those are the star levels: a star raises every stat, adds a potion slot and two
+   mastery levels, so a kitted party's requirement snaps to them.
+
 ### Tables (floors 1, 5, 10 ... 50; run with `--step 1` for every floor)
 
 #### Common
@@ -828,7 +875,7 @@ Every commit since the first, oldest first, grouped by the pull request (or dire
 
 <!-- changelog:start -->
 
-268 commits, oldest first. Generated by `python3 tools/changelog.py` at `5774121`.
+275 commits, oldest first. Generated by `python3 tools/changelog.py` at `bb8e2bf`.
 
 ### Straight to the main line (2026-10-10)
 
@@ -1247,8 +1294,18 @@ Every commit since the first, oldest first, grouped by the pull request (or dire
 - `e3a0374` 2027-01-01 — Roadmap 113: the SVG slime at every size
 - `7f291a0` 2027-01-01 — Commit history in ROADMAP.md includes the SVG avatars
 
-### Not merged yet: branch `claude/elegant-meitner-beippt`
+### Pull request #49 (merged 2027-01-01)
 
 - `5774121` 2027-01-01 — Roadmap 114: SVG avatar polish, and the player's colour at every size
+- `549eb7f` 2027-01-01 — Commit history in ROADMAP.md includes the avatar polish
+
+### Not merged yet: branch `claude/overnight-geared-playtest-1798835316`
+
+- `262a351` 2027-01-01 — Playtest harness: a geared mode, and the geared run to floor 100
+- `2bec0d9` 2027-01-01 — Build list views without the card-only fields (half the state time)
+- `3f7018e` 2027-01-01 — Commit history in ROADMAP.md includes the geared playtest and lighter list views
+- `d7092a5` 2027-01-01 — Fix panels overflowing on 320 px phones
+- `f1781b6` 2027-01-01 — Commit history in ROADMAP.md includes the narrow-phone fix
+- `bb8e2bf` 2027-01-01 — Cap the stat grid's columns at its box too
 
 <!-- changelog:end -->

@@ -67,7 +67,9 @@ SECTIONS: List[Dict[str, object]] = [
 # id, group, title, what it will do - keep in step with the open tasks in docs/ROADMAP.md § 2
 ROADMAP: List[Dict[str, object]] = [
     dict(id=1, group="Milestone", title="Playtest and balance to floor 100", status="in progress",
-         text="A real play-through of the whole Descent (the Hollow to 50, the Deep Hollow to 100), then fix what it finds. The harness and report exist."),
+         text="A real play-through of the whole Descent (the Hollow to 50, the Deep Hollow to 100), then fix what it finds. The harness and report exist, with and without gear."),
+    dict(id=123, group="Milestone", title="Is the geared Deep Hollow too easy?", status="planned",
+         text="With full gear, relics and potions an epic party clears floor 100 at level 80 and a legendary one at 50. Keep it, or soften potions or the deep floors."),
     dict(id=112, group="Web portals", title="Gentle ads: reward ads and small banners only", status="planned",
          text="Opt-in reward ads (an extra free pull, a little gel, a faster upgrade; about 5 a day) and, where a portal allows, a thin bottom banner "
               "and a top-right banner on wide screens. Never an ad that interrupts: none after a dungeon, a fight or a pull."),

@@ -43,8 +43,9 @@ nav.tabs button.on { background: var(--bg); color: var(--text); font-weight: 650
 nav.tabs button .n { background: var(--bad); color: #fff; border-radius: 999px; font-size: .7rem; padding: 0 6px; margin-left: 4px; }
 main { flex: 1; padding: 16px; max-width: 1280px; width: 100%; margin: 0 auto; }
 .grid { display: grid; gap: var(--gap); }
-.cols2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-.cols3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+/* min(..., 100%): on a narrow phone a column is never wider than its box (it used to overflow at 320 px) */
+.cols2 { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.cols3 { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
 /* Academy: one column on a phone, two even columns from tablet width up (the panels differ in length: top-align them) */
 .acad { grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 820px) { .acad { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -54,7 +55,7 @@ main { flex: 1; padding: 16px; max-width: 1280px; width: 100%; margin: 0 auto; }
 .cards3 .scard small, .cards3 .scard .sub { overflow-wrap: anywhere; }
 label.f, .panel select { min-width: 0; max-width: 100%; }
 .panel select { text-overflow: ellipsis; }
-.roster { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
+.roster { grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr)); }
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; box-shadow: var(--shadow); }
 .panel.flat { box-shadow: none; background: var(--card2); }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -197,7 +198,7 @@ th { color: var(--mute); font-weight: 600; font-size: .78rem; text-transform: up
 .floor.boss { border-left-color: var(--bad); } .floor.now { border-left-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .warnbox { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); padding: 8px 10px; border-radius: 10px; font-size: .88rem; }
 .dangerbox { border: 1px solid var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); padding: 8px 10px; border-radius: 10px; font-size: .88rem; }
-.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(92px, 100%), 1fr)); gap: 6px; }
 .kv div { background: var(--card2); border-radius: 9px; padding: 5px 8px; text-align: center; } .kv b { display: block; font-size: 1.05rem; } .kv span { font-size: .7rem; color: var(--mute); text-transform: uppercase; }
 #toasts { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 80; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: min(92vw, 560px); }
 .toast { background: var(--card); border: 1px solid var(--accent); padding: 8px 14px; border-radius: 12px; box-shadow: var(--shadow); animation: slide .2s ease-out; pointer-events: none; }
@@ -474,7 +475,7 @@ details.party[open] > summary.psum { padding-bottom: 8px; border-bottom: 1px sol
 .blob .actb.duo svg { width: 13px; height: 13px; }
 .blob.big .actb.duo svg { width: 18px; height: 18px; }
 /* Relics and gear as tiles: the icon framed in its rarity (relics) or tier (gear); tap for its window. */
-.rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 8px; }
 .rtile { --rc: var(--line); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 6px 8px; text-align: center; cursor: pointer;
   background: var(--card); color: inherit; font: inherit; border: 1px solid var(--line); border-top: 3px solid var(--rc); border-radius: 12px; }
 .rtile:hover, .rtile:focus-visible { background: var(--card2); }
@@ -570,7 +571,7 @@ html[data-look] .scard .badges { min-height: 0; }
 
 html[data-look="c"] nav.tabs button.on { background: #fbf4e6; }
 html[data-look="c"] .panel, html[data-look="c"] .scard { border-color: #ecdcbd; }
-html[data-look="c"] .roster { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; }
+html[data-look="c"] .roster { grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 8px; }
 html[data-look="c"] .scard { display: grid; grid-template-columns: 64px 1fr; column-gap: 10px; row-gap: 1px; text-align: left; align-items: center;
   padding: 6px 10px; border-left: 5px solid var(--rc); }
 html[data-look="c"] .scard > :first-child { grid-row: 1 / span 5; align-self: center; transform: scale(.82); transform-origin: center; }
