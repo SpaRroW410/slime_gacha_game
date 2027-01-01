@@ -543,6 +543,13 @@ details.party[open] > summary.psum { padding-bottom: 8px; border-bottom: 1px sol
 .linkish.tie { display: inline-flex; align-items: center; gap: 4px; }
 .bigsvg { display: inline-block; position: relative; width: 150px; height: 150px; flex: none; } .bigsvg .slime-svg { width: 100%; height: 100%; display: block; }
 .bigsvg .ptag { position: absolute; right: -4px; top: 0; }
+/* The SVG avatar at the other sizes (roadmap 113): light version in lists and small faces, full version on the pull reveal and the Memorial. */
+.blob.svgav { outline: none; }
+.blob.svgav .slime-svg { width: 100%; height: 100%; display: block; }
+.blob.svgav.sleeping, .blob.svgav.resting { filter: none; }
+.pullsvg { display: block; width: 96px; height: 96px; margin: 0 auto 2px; }
+.ghostsvg { display: inline-block; flex: none; width: 64px; height: 64px; filter: grayscale(1); opacity: .55; }
+.pullsvg .slime-svg, .ghostsvg .slime-svg { width: 100%; height: 100%; display: block; }
 
 /* ===================================================================== Cozy rows (the standard look; ?look=off = classic) ====
    Slimes as compact two-line rows with a rarity stripe, one-line notices, and a drawing behind each screen. */

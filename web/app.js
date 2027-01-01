@@ -120,6 +120,11 @@ function actBadge(s) {
   return ic ? `<span class="actb${two ? ' duo' : ''}" title="${esc(s.name)}: ${esc(tip)}">${ic}</span>` : '';
 }
 function avatar(s, cls = '') {
+  const small = /(^|\s)(sm|xs|list)(\s|$)/.test(cls);             // 'list' = a colony card: the 64 px size, drawn light
+  if (small && SVG_AV.classes.includes(s.archetype)) {               // lists and small faces: the light SVG (roadmap 113)
+    const st = s.state === 'sleeping' || s.state === 'resting' ? s.state : '';
+    return `<div class="blob svgav ${st} ${cls}">${SVG_AV.renderLight(svgCfg(s))}${cls.includes('nobadge') ? '' : actBadge(s)}</div>`;
+  }
   const c = s.color || CLASS_COLORS[s.archetype] || hashColor(s.archetype);
   const st = s.state === 'sleeping' || s.state === 'resting' ? s.state : '';
   const g = AV.gear(s.archetype, s.rarity, { stage: s.stage, disc: s.spec && s.spec.disc, cm: !!(s.prof && s.prof.value >= 100), hm: !!(s.prof && s.prof.hybrid && s.prof.hybrid.value >= 100) });                     // class gear that grows with rarity (avatars.js); a mod class keeps its emoji
@@ -137,18 +142,23 @@ function svgEmotion(s) {
   }
   return s.mood === 'miserable' ? 'miserable' : s.mood === 'grumpy' ? 'sad' : 'happy';
 }
-function bigAvatar(s) {
-  if (!SVG_AV.classes.includes(s.archetype)) return figure(s, 'big');
+function svgCfg(s) {
   const p = s.prof || {}, h = p.hybrid || {};
-  const cfg = { cls: s.archetype, rarity: s.rarity, stars: s.stars, stage: Math.min(2, s.stage || 0), emotion: svgEmotion(s),
+  return { cls: s.archetype, rarity: s.rarity, stars: s.stars || 1, stage: Math.min(2, s.stage || 0), emotion: svgEmotion(s),
     hybrid: s.spec && s.spec.disc ? s.spec.disc : null, capstone: !!((p.earned && p.value >= 70) || (h.capstone && h.capstone.usable)),
     mastery: (p.value || 0) >= 100, hybridMastery: (h.value || 0) >= 100 };
-  return `<span class="figwrap bigsvg">${SVG_AV.render(cfg)}${ptag(s)}</span>`;
 }
+function bigAvatar(s) {
+  if (!SVG_AV.classes.includes(s.archetype)) return figure(s, 'big');
+  return `<span class="figwrap bigsvg">${SVG_AV.render(svgCfg(s))}${ptag(s)}</span>`;
+}
+/* The pull reveal: the full SVG at 96 px (a mod class keeps the CSS avatar). */
+const pullAvatar = (s) => SVG_AV.classes.includes(s.archetype) ? `<span class="pullsvg">${SVG_AV.render(svgCfg(s))}</span>` : avatar(s);
 /* The three-digit power tag (001-999) shown beside a slime's figure; the full number and parts are on its card. */
 const ptag = (s) => `<span class="ptag t${Math.min(4, Math.floor(s.power_tag / 250) + 1)}" title="Total power ${s.power}">⚡${String(s.power_tag).padStart(3, '0')}</span>`;
 const figure = (s, cls = '') => `<span class="figwrap">${avatar(s, cls)}${ptag(s)}</span>`;
-function ghost(g) { // graveyard entry
+function ghost(g) { // graveyard entry: the full SVG, asleep and faded (a mod class keeps the CSS ghost)
+  if (SVG_AV.classes.includes(g.archetype)) return `<span class="ghostsvg">${SVG_AV.render({ cls: g.archetype, rarity: g.rarity, stars: g.stars || 1, stage: 0, emotion: 'sleeping' })}</span>`;
   const c = CLASS_COLORS[g.archetype] || hashColor(g.archetype);
   return `<div class="blob sm dead" style="--c:${c}"><div class="body"><i></i><i></i></div></div>`;
 }
@@ -783,7 +793,7 @@ function card(s) {
   if (s.sanity_label === 'breaking' || s.sanity_label === 'frayed') b.push(badge(`🧠 ${s.sanity_label}`, s.sanity_label === 'breaking' ? 'bad' : 'warn'));
   if (s.outlook) b.push(badge(`${s.outlook.emoji} ${s.outlook.name}`, 'info'));
   return `<div class="scard r-${s.rarity} ${S.sel === s.id ? 'sel' : ''}" data-act="sel" data-id="${s.id}">
-    ${figure(s)}
+    ${figure(s, 'list')}
     <div class="nm">${esc(s.name)}</div><div class="sub">${esc(s.title)} · Lv${s.level}</div>
     <div>${stars(s.stars)}</div>
     ${bar(s.hp, s.max_hp, 'hp')}
@@ -1092,7 +1102,7 @@ function gacha() {
     return `<div class="pull-reveal ${fresh ? 'fresh' : ''} rarity-${best}">
       <div class="row" style="justify-content:space-between;align-items:center;margin:8px 0 4px"><div><b>${fresh ? '✨ Summoned!' : 'Last summon'}</b> <span class="mute">${S.pull.length} slime${S.pull.length===1?'':'s'}</span>${best !== 'common' && best !== 'uncommon' ? ` ${chip(best, best)}` : ''}</div><button class="btn small" data-act="dismiss_pull">Dismiss</button></div>
       ${fresh && (best === 'legendary' || best === 'epic') ? `<div class="pull-flash ${best}"></div>` : ''}
-      <div class="pull-grid">${S.pull.map((s, i) => `<div class="pull-card ${s.rarity} ${fresh ? 'reveal' : ''}" style="animation-delay:${fresh ? i * 110 : 0}ms">${fresh && (s.rarity === 'legendary' || s.rarity === 'epic') ? '<div class="pull-aura"></div>' : ''}${avatar(s)}<div class="nm"><b>${esc(s.name)}</b></div>
+      <div class="pull-grid">${S.pull.map((s, i) => `<div class="pull-card ${s.rarity} ${fresh ? 'reveal' : ''}" style="animation-delay:${fresh ? i * 110 : 0}ms">${fresh && (s.rarity === 'legendary' || s.rarity === 'epic') ? '<div class="pull-aura"></div>' : ''}${pullAvatar(s)}<div class="nm"><b>${esc(s.name)}</b></div>
       <div class="sub mute">${esc(s.class_name)}</div><div>${stars(s.stars)}</div>${chip(s.rarity, s.rarity)}
       <div class="sub mute">${s.traits.join(', ')}</div></div>`).join('')}</div></div>`; })() : ''}`;
 }
