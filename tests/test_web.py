@@ -472,3 +472,26 @@ class TestSvgAvatarSizes(unittest.TestCase):
         self.assertIn("${pullAvatar(s)}<div class=\"nm\">", app)                         # the pull reveal
         self.assertIn("${figure(s, 'list')}", app)                                          # colony cards
         self.assertIn('<span class="ghostsvg">', app)                                       # the Memorial Pond
+
+
+class TestSvgAvatarPolish(unittest.TestCase):
+    """Roadmap 114: hybrid hat features, a face for every feeling, mod classes and the player's colour in the SVG."""
+    WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
+
+    def test_wiring(self):
+        app = open(os.path.join(self.WEB, "app.js"), encoding="utf-8").read()
+        svg = open(os.path.join(self.WEB, "avatar-svg.js"), encoding="utf-8").read()
+        css = open(os.path.join(self.WEB, "style.css"), encoding="utf-8").read()
+        for face in ("joyful", "proud", "scared", "determined"):
+            self.assertIn(f"FACE.{face} = ", svg)
+            self.assertIn(f"'{face}'", app)
+        for feeling in ("joy", "anger", "sadness", "fear", "pride", "anxiety", "loneliness", "determination", "affection", "guilt", "dread", "wonder"):
+            self.assertIn(f"{feeling}: '", app)                                    # every strong feeling has a face (calm stays happy)
+        self.assertIn("const HYB_HAT = {", svg)
+        self.assertIn("HYB_HAT[hyb]", svg)
+        self.assertIn("c.tint ? tri(c.tint)", svg)
+        self.assertIn("tint: s.color || ''", app)
+        self.assertNotIn("SVG_AV.classes.includes", app)                           # mod classes get the SVG too
+        self.assertIn("@keyframes breathe", css)
+        self.assertIn("html.motion-off .bigsvg .l-body", css)
+

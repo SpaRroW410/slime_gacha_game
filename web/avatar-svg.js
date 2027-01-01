@@ -8,7 +8,8 @@
      7 stars     star row, star ring, evolution badge, mastery stars
    Stars change the picture like this:  1 star = plain;  2 = a lit ring segment per star around the frame;  3 = + sparkles;
    4 = + brighter body shine;  5 = + a gold rim pulse and the star row turns gold. Rarity (not stars) decides the aura and wings.
-   render(cfg) -> svg string.  cfg = { cls, rarity, stars, stage, emotion, hybrid (null | 'sword' | 'archery' | 'magic'), capstone, mastery, hybridMastery } */
+   render(cfg) -> svg string.  cfg = { cls, rarity, stars, stage, emotion, hybrid (null | 'sword' | 'archery' | 'magic'), capstone, mastery, hybridMastery,
+            color, emoji (only for a class the drawing does not know, e.g. from a mod), tint (a colour the player chose) } */
 const SVG_AV = (() => {
   const R = {
     common:    { label: 'Common',    border: '#94a3b8', bg1: '#1e293b', bg2: '#0f172a' },
@@ -72,6 +73,47 @@ const SVG_AV = (() => {
       <text x="136" y="82" font-size="14" font-weight="800" fill="#e2e8f0" opacity=".9">z</text><text x="147" y="70" font-size="10" font-weight="800" fill="#e2e8f0" opacity=".7">z</text>`,
   };
 
+  FACE.joyful = `<ellipse cx="70" cy="114" rx="7" ry="3.6" fill="#fb7185" opacity=".6"/><ellipse cx="130" cy="114" rx="7" ry="3.6" fill="#fb7185" opacity=".6"/>
+      <path d="M74 107Q82 97 90 107M110 107Q118 97 126 107" fill="none" stroke="#0f172a" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M86 114Q100 134 114 114Z" fill="#0f172a"/><ellipse cx="100" cy="124" rx="6" ry="3.5" fill="#fb7185"/>`;
+  FACE.proud = `<circle cx="82" cy="106" r="5.5" fill="#0f172a"/><circle cx="118" cy="106" r="5.5" fill="#0f172a"/><circle cx="80" cy="105" r="2" fill="#fff"/><circle cx="116" cy="105" r="2" fill="#fff"/>
+      <path d="M74 102H90M110 102H126" stroke="#0f172a" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M90 118Q102 125 113 113" fill="none" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M140 80l1.6 3.8 3.8 1.6-3.8 1.6-1.6 3.8-1.6-3.8-3.8-1.6 3.8-1.6z" fill="#fde047"/>`;
+  FACE.scared = `<path d="M72 94Q81 88 90 93M110 93Q119 88 128 94" fill="none" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="82" cy="106" r="7" fill="#fff" stroke="#0f172a" stroke-width="2.5"/><circle cx="118" cy="106" r="7" fill="#fff" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="82" cy="107" r="2.6" fill="#0f172a"/><circle cx="118" cy="107" r="2.6" fill="#0f172a"/>
+      <path d="M88 123q3-4 6 0t6 0t6 0t6 0" fill="none" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M137 90q-6 9 0 12q6-3 0-12z" fill="#38bdf8"/>`;
+  FACE.determined = `<path d="M72 98L90 102M128 98L110 102" stroke="#0f172a" stroke-width="3.4" stroke-linecap="round"/>
+      <circle cx="82" cy="107" r="5.5" fill="#0f172a"/><circle cx="118" cy="107" r="5.5" fill="#0f172a"/><circle cx="80" cy="105" r="2" fill="#fff"/><circle cx="116" cy="105" r="2" fill="#fff"/>
+      <path d="M90 120H110" stroke="#0f172a" stroke-width="3.4" stroke-linecap="round"/><path d="M92 120v3M100 120v3M108 120v3" stroke="#fff" stroke-width="1.6"/>`;
+
+  /* A hybrid's second discipline adds a small feature of that class's headgear on the off-hand (left) side. */
+  const HYB_HAT = {
+    barbarian: `<path d="M64 80Q50 70 54 56Q60 66 70 72Z" fill="#fef3c7" stroke="#475569" stroke-width="2"/>`,
+    ranger: `<path d="M70 70Q52 52 50 38Q62 52 76 64Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.5"/><path d="M72 66L56 46" stroke="#7f1d1d" stroke-width="1.2"/>`,
+    mage: `<circle cx="58" cy="56" r="6" fill="#c084fc" stroke="#fde047" stroke-width="2"/><path d="M58 44l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z" fill="#fde047"/>`,
+  };
+
+  /* A class the drawing does not know (a mod): its own colour as the body, its emoji where the hat would be. */
+  const rgb = (col) => {                                       // '#rrggbb' or 'hsl(h s% l%)' -> [r, g, b]
+    const h = /^#([0-9a-f]{6})/i.exec(col || '');
+    if (h) { const n = parseInt(h[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+    const m = /hsl\(\s*([\d.]+)[\s,]+([\d.]+)%[\s,]+([\d.]+)%/i.exec(col || '');
+    if (!m) return [91, 224, 160];
+    const [H, S, L] = [+m[1], m[2] / 100, m[3] / 100], a = S * Math.min(L, 1 - L);
+    const f = (n) => { const k = (n + H / 30) % 12; return Math.round(255 * (L - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+    return [f(0), f(8), f(4)];
+  };
+  const shade = (col, f) => {
+    const ch = rgb(col).map((v) => Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f)));
+    return '#' + ch.map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+  };
+  const tri = (col) => [shade(col, .55), shade(col, 0), shade(col, -.55)];
+  const colours = (c) => c.tint ? tri(c.tint) : C[c.cls] || tri(c.color);    // a colour the player chose wins over the class colours
+  const modHat = (c) => (C[c.cls] || !c.emoji) ? '' : `<text x="100" y="62" font-size="34" text-anchor="middle">${String(c.emoji).replace(/[<&>]/g, '')}</text>`;
+
   const HAT = {
     barbarian: () => `<path d="M68 68Q45 52 52 36Q62 48 76 62Z" fill="#fef3c7" stroke="#475569" stroke-width="2"/><path d="M132 68Q155 52 148 36Q138 48 124 62Z" fill="#fef3c7" stroke="#475569" stroke-width="2"/><path d="M66 68Q100 44 134 68Z" fill="#475569" stroke="#94a3b8" stroke-width="2.5"/>`,
     mage: (t) => `<ellipse cx="100" cy="64" rx="42" ry="9" fill="#3b0764" stroke="${t}" stroke-width="2"/><path d="M68 63L102 18L118 32L132 63Z" fill="#581c87" stroke="${t}" stroke-width="2" stroke-linejoin="round"/><circle cx="102" cy="46" r="4" fill="#fde047"/>`,
@@ -124,7 +166,7 @@ const SVG_AV = (() => {
   };
 
   function render(c) {
-    const u = 'sv' + Math.random().toString(36).slice(2, 8) + '_', m = R[c.rarity] || R.common, k = C[c.cls] || C.barbarian;
+    const u = 'sv' + Math.random().toString(36).slice(2, 8) + '_', m = R[c.rarity] || R.common, k = colours(c);
     const hyb = c.hybrid ? DISC_CLASS[c.hybrid] : null, k2 = hyb ? C[hyb] : null;
     const trim = c.capstone ? '#fde047' : c.stage >= 2 ? '#e2e8f0' : '#94a3b8';
     const edge = c.capstone ? '#fde047' : '#e2e8f0';
@@ -135,7 +177,7 @@ const SVG_AV = (() => {
       <g class="l-body">${body(u, c, k, k2)}</g>
       <g class="l-marks">${marks(u, c, k, k2)}</g>
       <g class="l-face">${FACE[c.emotion] || FACE.happy}</g>
-      <g class="l-hat">${(c.capstone ? '<path d="M78 32L88 18L100 28L112 18L122 32" fill="none" stroke="#fde047" stroke-width="3"/>' : '') + (HAT[c.cls] ? HAT[c.cls](trim) : '') + (hyb && HAT[hyb] && c.stage >= 1 ? '' : '')}</g>
+      <g class="l-hat">${(c.capstone ? '<path d="M78 32L88 18L100 28L112 18L122 32" fill="none" stroke="#fde047" stroke-width="3"/>' : '') + (HAT[c.cls] ? HAT[c.cls](trim) : modHat(c)) + (hyb && hyb !== c.cls ? HYB_HAT[hyb] || '' : '')}</g>
       <g class="l-weapon">${weapon(c.cls, c.stage >= 2, edge)}${hyb ? `<g transform="translate(200 0) scale(-1 1)">${weapon(hyb, c.stage >= 2, edge)}</g>` : ''}</g>
       <g class="l-stars">${stars(c, m)}</g>
     </svg>`;
@@ -143,13 +185,13 @@ const SVG_AV = (() => {
   /* The light version for lists and small faces: flat colours, no gradients or ids, no sparkles, star ring, marks or weapon;
      the rarity ring, the body, the face and the class hat stay, so a colony of 200 draws quickly. */
   function renderLight(c) {
-    const m = R[c.rarity] || R.common, k = C[c.cls] || C.barbarian, sleepy = c.emotion === 'sleeping';
+    const m = R[c.rarity] || R.common, k = colours(c), sleepy = c.emotion === 'sleeping';
     const trim = c.capstone ? '#fde047' : c.stage >= 2 ? '#e2e8f0' : '#94a3b8';
     return `<svg viewBox="0 0 200 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" class="slime-svg light" role="img" aria-label="${c.cls} slime">`
       + `<circle cx="100" cy="100" r="80" fill="${m.bg1}" stroke="${m.border}" stroke-width="${c.rarity === 'legendary' || c.rarity === 'epic' ? 9 : 6}"/>`
       + `<g transform="translate(100 148) scale(1 ${sleepy ? 0.9 : 1}) translate(-100 -148)"><path d="M52 126C52 75 76 62 100 62C124 62 148 75 148 126C148 145 130 148 100 148C70 148 52 145 52 126Z" fill="${k[1]}" stroke="${k[2]}" stroke-width="3"/>`
       + `<ellipse cx="78" cy="84" rx="13" ry="7" transform="rotate(-25 78 84)" fill="#fff" opacity=".45"/></g>`
-      + (FACE[c.emotion] || FACE.happy) + (HAT[c.cls] ? HAT[c.cls](trim) : '') + '</svg>';
+      + (FACE[c.emotion] || FACE.happy) + (HAT[c.cls] ? HAT[c.cls](trim) : modHat(c)) + '</svg>';
   }
   return { render, renderLight, classes: Object.keys(C), rarities: Object.keys(R), emotions: Object.keys(FACE) };
 })();

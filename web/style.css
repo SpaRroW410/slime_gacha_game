@@ -550,6 +550,11 @@ details.party[open] > summary.psum { padding-bottom: 8px; border-bottom: 1px sol
 .pullsvg { display: block; width: 96px; height: 96px; margin: 0 auto 2px; }
 .ghostsvg { display: inline-block; flex: none; width: 64px; height: 64px; filter: grayscale(1); opacity: .55; }
 .pullsvg .slime-svg, .ghostsvg .slime-svg { width: 100%; height: 100%; display: block; }
+/* Gentle motion on the slime card only: the slime breathes (body, marks, face and hat together); off with reduced motion. */
+.bigsvg .l-body, .bigsvg .l-marks, .bigsvg .l-face, .bigsvg .l-hat { transform-box: view-box; transform-origin: 100px 148px; animation: breathe 3.6s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.03); } }
+@media (prefers-reduced-motion: reduce) { .bigsvg .l-body, .bigsvg .l-marks, .bigsvg .l-face, .bigsvg .l-hat { animation: none; } }
+html.motion-off .bigsvg .l-body, html.motion-off .bigsvg .l-marks, html.motion-off .bigsvg .l-face, html.motion-off .bigsvg .l-hat { animation: none; }
 
 /* ===================================================================== Cozy rows (the standard look; ?look=off = classic) ====
    Slimes as compact two-line rows with a rarity stripe, one-line notices, and a drawing behind each screen. */
