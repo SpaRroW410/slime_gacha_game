@@ -534,3 +534,14 @@ class TestLightSlimeViews(unittest.TestCase):
         st = se.call("state", {})["state"]
         self.assertTrue(all(v["detail"] is False for v in st["slimes"]))
         self.assertNotIn("relations", st["slimes"][0])
+
+
+class TestNarrowPhoneGrids(unittest.TestCase):
+    """At 320 px a panel is under 300 px wide: auto-fit/auto-fill columns must be capped at the box (min(..., 100%))."""
+
+    def test_no_fixed_minimum_column_in_auto_grids(self):
+        import re
+        css = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "style.css"), encoding="utf-8").read()
+        bare = re.findall(r"repeat\(auto-fi(?:t|ll),\s*minmax\(\d+px", css)
+        self.assertEqual(bare, [])
+        self.assertIn("repeat(auto-fit, minmax(min(300px, 100%), 1fr))", css)
