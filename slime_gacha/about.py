@@ -68,9 +68,6 @@ SECTIONS: List[Dict[str, object]] = [
 ROADMAP: List[Dict[str, object]] = [
     dict(id=1, group="Milestone", title="Playtest and balance to floor 100", status="in progress",
          text="A real play-through of the whole Descent (the Hollow to 50, the Deep Hollow to 100), then fix what it finds. The harness and report exist."),
-    dict(id=112, group="Web portals", title="Gentle ads: reward ads and small banners only", status="planned",
-         text="Opt-in reward ads (an extra free pull, a little gel, a faster upgrade; about 5 a day) and, where a portal allows, a thin bottom banner "
-              "and a top-right banner on wide screens. Never an ad that interrupts: none after a dungeon, a fight or a pull."),
     dict(id=119, group="Web portals", title="Portal builds and a fast start", status="planned",
          text="One build per portal, a loading screen with progress, the game shown before Python is ready, saves that survive, under 5 MB."),
     dict(id=120, group="Web portals", title="CrazyGames launch", status="planned",

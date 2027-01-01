@@ -165,8 +165,9 @@ function ghost(g) { // graveyard entry: the full SVG, asleep and faded
 const SFX = {
   on: (() => { try { return localStorage.getItem('slimegacha.sound') !== 'off'; } catch (e) { return true; } })(),
   ctx: null,
+  hush: false,                                             // true while an ad plays (ads.js)
   tone(freq, dur = 0.12, type = 'sine', at = 0, vol = 0.08, slide = 0) {
-    if (!this.on) return;
+    if (!this.on || this.hush) return;
     try {
       const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
       this.ctx = this.ctx || new C();
@@ -192,7 +193,7 @@ const SFX = {
     if (!this.on || !res) return;
     if (!res.ok) return this.play('err');
     const bs = (res.result && res.result.battle) || [];
-    if (cmd === 'pull') {
+    if (cmd === 'pull' || (cmd === 'ad_reward' && res.result?.pulled)) {
       const pulled = res.result?.pulled || [];
       const best = ['legendary', 'epic', 'rare'].find((r) => pulled.some((s) => s.rarity === r));
       this.play(best || 'pull');
@@ -476,6 +477,7 @@ function render() {
   renderNow();
   restoreView(app, view);
   TOUR.paint();
+  ADS.banners(!!S.state && !S.state.battle && !S.finale && !S.modal && !S.sel && TOUR.i < 0);   // never over a fight, a window or the tutorial
   if (S.state && (S.state.battle || S.finale)) requestAnimationFrame(() => {
     ARENA.play(S.state.battle || S.finale);
     const t = S.ui.pick && document.querySelector('.arena .unit.targetable');      // a big party: bring the first target into view
@@ -519,7 +521,7 @@ function renderNow() {
       ${clk.mode === 'live' ? chip(`⏱ live ×${clk.rate_now}`, 'info') : ''}
       ${fp.available ? chip('🎁 free pull', 'ok') : ''}
       <button class="chip chipbtn" data-act="sound" aria-label="Sound effects" title="Sound effects on/off">${SFX.on ? '🔊' : '🔇'}</button>
-      <button class=\"chip chipbtn\" data-act=\"motion\" aria-label=\"Animations\" title=\"Animations on/off\">${MOTION.on ? '?' : '?'}</button>
+      <button class="chip chipbtn" data-act="motion" aria-label="Animations" title="Animations on/off">${MOTION.on ? '🎞️' : '⏸️'}</button>
       ${st.stress >= 0.1 ? chip(`😖 ${st.stress}`, 'bad') : ''}
     </div>
   </header>
@@ -540,6 +542,16 @@ function renderNow() {
   backTrap();
   I18N.apply(app);
   window.scrollTo(0, keep);
+}
+/* Opt-in reward ads (portal builds only, ads.js): small buttons under the pulls, never in the way, gone when no ad can play. */
+function adRow(st) {
+  if (!ADS.canReward() && !ADS.busy()) return '';
+  const a = st.ads || { pull: 0, gel: 0, gel_amount: 25 }, wait = ADS.busy() ? 'disabled' : '';
+  const left = (n) => n ? `${n} left today` : 'back tomorrow';
+  return `<div class="adrow"><span class="mute">📺 Optional:</span>
+    <button class="btn small" data-act="ad" data-k="pull" ${a.pull && !wait ? '' : 'disabled'}>Watch an ad for an extra free pull <small>(${left(a.pull)})</small></button>
+    <button class="btn small" data-act="ad" data-k="gel" ${a.gel && !wait ? '' : 'disabled'}>Watch an ad for +${a.gel_amount} ⚪ <small>(${left(a.gel)})</small></button>
+    ${info('Ads are always optional. Everything they give can be earned without them, and an ad that fails or is blocked changes nothing.')}</div>`;
 }
 /* The drawing behind the page (Cozy look): one per screen; the Descent shows the layer of the deepest floor reached; fights stay plain. */
 const DESCENT_LAYERS = [10, 20, 35, 50, 65, 85];       // last floor of layers 1-6; anything deeper is layer 7, Mother's Hollow
@@ -1091,7 +1103,7 @@ function gacha() {
       <button class="btn primary" data-act="pull" data-n="1" data-pay="free" ${st.free_pull.available ? '' : 'disabled'}>🎁 Free daily pull<br><small>${st.free_pull.available ? 'ready!' : `in ${st.free_pull.hours}h`}</small></button>
       ${b(1, 'white_gel', '⚪ Pull ×1', '')}${b(10, 'white_gel', '⚪ Pull ×10', '')}
       ${b(1, 'purple_gel', '🟣 Pull ×1', 'purple')}${b(10, 'purple_gel', '🟣 Pull ×10', 'purple')}
-    </div></div>
+    </div>${adRow(st)}</div>
   <div class="panel flat stack" style="margin:10px 0"><b>🟣 Fuse purple gel ${info('White gel can be fused into purple gel at ' + r.gel_merge + ' white per purple. Purple gel pays for rare-odds pulls, lures, retreats and the mage call.')}</b>
     <div class="row"><button class="btn small ${w.white_gel >= r.gel_merge ? 'primary' : ''}" data-act="merge_gel" data-n="1" ${w.white_gel >= r.gel_merge ? '' : 'disabled'}>${r.gel_merge} ⚪ → 1 🟣</button>
       <button class="btn small" data-act="merge_gel" data-n="10" ${w.white_gel >= r.gel_merge * 10 ? '' : 'disabled'}>${r.gel_merge * 10} ⚪ → 10 🟣</button>
@@ -2469,6 +2481,12 @@ const A = {
   lang: (d) => { I18N.set(d.c); document.documentElement.lang = I18N.lang; render(); },
   sound: () => { SFX.toggle(); render(); },
   motion: () => { MOTION.toggle(); render(); },
+  ad: async (d) => {                                       // a reward ad the player asked for; only a finished ad gives the reward
+    if (!ADS.canReward()) return;
+    const run = ADS.reward(); render();
+    if (await run) return act('ad_reward', { kind: d.k });
+    toast('The ad did not finish, so nothing changed. You can try again later.'); render();
+  },
   dismiss_pull: () => { S.pull = null; S.pullAt = 0; render(); },
   pull: (d) => { if (d.pay === 'purple_gel' && num(d.n) >= 10 && !window.confirm(`Spend ${S.state.rates.pull_cost * num(d.n) * (1 - S.state.rates.bulk_discount)} purple gel on ${d.n} pulls?`)) return; S.pull = null; S.pullAt = 0; return act('pull', { n: num(d.n), pay: d.pay }); },
   party_fold: (d) => { S.state.parties.forEach((p) => { S.ui['pty_' + p.id] = d.open === '1'; }); render(); },
@@ -2879,6 +2897,9 @@ const LOOK = () => document.documentElement.dataset.look || '';
     }
     clearInterval(stuck);
     render();
+    ADS.init({ mute: () => { SFX.hush = true; if (SFX.ctx) SFX.ctx.suspend().catch(() => {}); },
+      unmute: () => { SFX.hush = false; if (SFX.ctx) SFX.ctx.resume().catch(() => {}); } })
+      .then(() => { ADS.loadingDone(); render(); });
   } catch (e) {
     clearInterval(stuck);
     document.getElementById('app').innerHTML = `<div class="welcome panel"><h2>Could not start the game</h2><p class="mute">${esc(e.message)}</p>

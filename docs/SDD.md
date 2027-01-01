@@ -402,6 +402,13 @@ idea.
 - **Arena**: `ARENA.render(view)` in `web/app.js` is the only code that knows what a fight looks like (text cards, HP/stamina bars, turn-order strip, ability and target buttons). Each unit exposes `data-unit`, `.alive/.dead/.acting/.targetable` hooks, so an animated arena can replace it without touching rules or commands.
 - No Flee command: the Descent has no exit by design and Pit sessions are committed; "hand over to auto" is the escape hatch.
 
+### 5.26 Opt-in reward ads for web portals (`web/ads.js`, `game.py: ad_reward`)
+Only the portal builds show ads (`window.SLIME_PORTAL`, set by `tools/build_web.py --portal ...`); the GitHub Pages and offline editions have none, and `?ads=test` shows a pretend portal for checking by hand.
+- **One interface, one adapter per portal:** `ADS.init`, `canReward`, `reward`, `banners(allowed)`, `loadingDone`. Adapters for CrazyGames SDK v3 (`requestAd('rewarded')`, `requestBanner`), Poki (`rewardedBreak`, no banners), Playgama Bridge (`showRewarded` and the `rewarded` state, a bottom banner), `none` and `test`. A missing or blocked SDK, or any portal error, falls back to `none`.
+- **Reward ads, only on request:** two small "📺 Watch an ad" buttons under the pulls on the Gacha tab. One gives an extra free pull (1 a day, separate from the daily free pull). The other gives +25 white gel (4 a day). The caps are per real UTC day, kept in the save (`ads`) and enforced by `Game.ad_reward`. The reward is asked for only after the portal reports a finished ad; a failed, closed or blocked ad gives nothing and costs nothing. Sound is hushed while an ad plays.
+- **Banners (where the portal allows our own):** a strip below the time buttons (320×50 on phones, 728×90 from 760 px), whose height is reserved (`html.ads-banner`), and from 1640 px a 160×600 slot in the empty right margin. They are removed during a fight led by hand, with a window or a slime card open, during the tutorial and while an ad plays; they come back after 1.5 s of calm.
+- **Never:** interstitials or commercial breaks, ads at start-up, after a fight, a dungeon or a pull, ads with sound. `TestAds` checks that `ADS.reward` is called only from the button's action and that no break call exists.
+
 ## 6. Extensibility recipes
 | Want | Do |
 |------|----|

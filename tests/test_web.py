@@ -495,3 +495,68 @@ class TestSvgAvatarPolish(unittest.TestCase):
         self.assertIn("@keyframes breathe", css)
         self.assertIn("html.motion-off .bigsvg .l-body", css)
 
+
+class TestMotionChip(unittest.TestCase):
+    """The Animations chip in the header shows an icon (it showed '?' for both states)."""
+
+    def test_icons(self):
+        app = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "app.js"), encoding="utf-8").read()
+        self.assertIn("${MOTION.on ? '🎞️' : '⏸️'}", app)
+        self.assertNotIn("MOTION.on ? '?'", app)
+
+
+class TestAds(unittest.TestCase):
+    """Roadmap 112: opt-in reward ads, capped per real day, never shown unasked."""
+    WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
+
+    def test_caps_and_rewards(self):
+        se = session(seed=8, pulls=3, gel=0)
+        g = se.game
+        self.assertEqual(se.call("state", {})["state"]["ads"], dict(pull=1, gel=4, gel_amount=25))
+        gel = g.wallet.get("white_gel")
+        for _ in range(4):
+            self.assertTrue(se.call("ad_reward", {"kind": "gel"})["ok"])
+        self.assertEqual(g.wallet.get("white_gel"), gel + 100)
+        r = se.call("ad_reward", {"kind": "gel"})
+        self.assertFalse(r["ok"])
+        self.assertEqual(g.wallet.get("white_gel"), gel + 100)             # over the cap: nothing given
+        free = g.free_pull_available()
+        n = len(g.slimes())
+        r = se.call("ad_reward", {"kind": "pull"})
+        self.assertTrue(r["ok"])
+        self.assertEqual(len(r["result"]["pulled"]), 1)
+        self.assertEqual(len(g.slimes()), n + 1)
+        self.assertEqual(g.free_pull_available(), free)                    # the daily free pull is untouched
+        self.assertFalse(se.call("ad_reward", {"kind": "pull"})["ok"])
+        self.assertFalse(se.call("ad_reward", {"kind": "nap"})["ok"])
+
+    def test_caps_reset_each_real_day_and_survive_a_reload(self):
+        se = session(seed=8, pulls=3, gel=0)
+        g = se.game
+        now = [1_800_000_000.0]
+        g.clock_fn = lambda: now[0]
+        se.call("ad_reward", {"kind": "gel"})
+        se.call("ad_reward", {"kind": "pull"})
+        r = se.call("load", {"save": g.to_dict()})
+        self.assertTrue(r["ok"])
+        se.game.clock_fn = lambda: now[0]
+        self.assertEqual(se.call("state", {})["state"]["ads"], dict(pull=0, gel=3, gel_amount=25))
+        now[0] += 86400
+        self.assertEqual(se.call("state", {})["state"]["ads"], dict(pull=1, gel=4, gel_amount=25))
+
+    def test_no_ad_is_shown_unasked(self):
+        app = open(os.path.join(self.WEB, "app.js"), encoding="utf-8").read()
+        ads = open(os.path.join(self.WEB, "ads.js"), encoding="utf-8").read()
+        self.assertEqual(app.count("ADS.reward("), 1)                      # only the button's action plays an ad
+        self.assertIn("ad: async (d) => {", app)
+        self.assertIn("if (await run) return act('ad_reward'", app)        # the reward only after a finished ad
+        for src in (app, ads):
+            for banned in ("commercialBreak(", "showInterstitial", "'midgame'", '"midgame"'):
+                self.assertNotIn(banned, src)
+        self.assertEqual(ads.count("requestAd("), 1)
+        self.assertIn("requestAd('rewarded'", ads)
+        self.assertIn("ADS.banners(!!S.state && !S.state.battle && !S.finale && !S.modal && !S.sel && TOUR.i < 0)", app)
+        html = open(os.path.join(self.WEB, "index.html"), encoding="utf-8").read()
+        self.assertLess(html.index("ads.js"), html.index("app.js"))
+        self.assertIn("window.SLIME_PORTAL || (q === 'test' ? 'test' : 'none')", ads)   # no portal set: no ads
+
