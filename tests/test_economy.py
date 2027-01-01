@@ -82,3 +82,57 @@ class TestRarityXpFactor(unittest.TestCase):
         self.assertGreater(rare, common)
         self.assertGreater(legendary, rare)
         self.assertEqual(xp("common", 1), xp("common", 5))
+
+
+class TestGearedPlaytest(unittest.TestCase):
+    """tools/playtest.py --geared (roadmap task 1): the kit is legal and makes the party stronger."""
+
+    def setUp(self):
+        import sys as _s
+        _s.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+        import playtest
+        self.pt = playtest
+
+    def test_the_kit_is_what_a_player_can_have(self):
+        import random
+        from slime_gacha import attributes, config, dungeon, elements, equipment, items
+        from slime_gacha.gacha import GachaSystem
+        from slime_gacha.resources import ResourceManager
+        pt = self.pt
+        g = GachaSystem(ResourceManager(), random.Random(1))
+        for floor, rarity, level in ((8, "common", 12), (40, "rare", 45), (100, "legendary", 100)):
+            party = pt.make_party(g, rarity, level)
+            bare = [dict(s.max_stats()) for s in party]
+            el = pt.equip(party, floor, dungeon.floor_info(pt.SEED, floor, len(party)))
+            tier, rar, stars, grade = pt.kit_for(floor)
+            for s, b in zip(party, bare):
+                self.assertTrue(all(equipment.GEAR.get(k).tier <= tier for k in s.gear.values()))
+                for it in s.items.values():
+                    self.assertEqual((it.rarity, it.stars, it.level), (rar, stars, 10))
+                    self.assertIsNone(items.can_wield(s, it), (s.archetype, it.label()))
+                    self.assertTrue(all(m.get("element", el) == el for m in it.mods))
+                self.assertLessEqual(len(s.buffs), attributes.potion_slots(s))
+                self.assertTrue(all(bf["grade"] == grade for bf in s.buffs))
+                if elements.can_master(s):
+                    self.assertEqual(s.attuned, [el])
+                    self.assertLessEqual(elements.basic_level(s, el), elements.mastery_cap(s))
+                for k in ("hp", "defense"):
+                    self.assertGreater(s.max_stats()[k], b[k])
+            if rarity == "legendary":
+                self.assertTrue(all(s.ego_ascended for s in party))           # ego relics: level 150 is open
+        self.assertEqual(pt.kit_for(1), pt.KIT[0][1:])
+        self.assertEqual(pt.kit_for(config.EGO_LEVEL_CAP and 100), pt.KIT[-1][1:])
+
+    def test_the_kit_lowers_the_level_a_floor_needs(self):
+        pt = self.pt
+        from slime_gacha import config
+        intel = 1 + config.INTEL_POWER_BONUS
+        try:
+            pt.GEARED = False
+            bare = pt.min_level(30, "rare", 4, intel)
+            pt.GEARED = True
+            geared = pt.min_level(30, "rare", 4, intel)
+        finally:
+            pt.GEARED = False
+        self.assertIsNotNone(geared)
+        self.assertLess(geared, bare)

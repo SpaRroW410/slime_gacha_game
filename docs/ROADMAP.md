@@ -34,7 +34,9 @@ As of 27 October 2026:
 
 - [~] **1. Floor-50 playtest and balance (now to floor 100)** — harness `tools/playtest.py` and report § 6 below are done; an AI bug that wasted opening turns on buffs is fixed. The Deep Hollow (51-100) is tuned from simulations without gear only (task 93): it needs a geared playthrough too.
   Re-run on the current code (equal star levels, formations, one-day sessions): floor 50 needs level 57 / 50 / 41 / 31 / 25 for common / uncommon / rare / epic / legendary, ~130-186 real hours at x3; smoothness 0.132 (limit 0.22).
-  *Done when:* the real descent to floor 50 has been played through (with gear, elements, scouting) and the follow-ups below are closed. Left: extend the harness (or a hand playthrough) to gear, relics, elements and potions. For the hand playthrough, Menu > Playtest recorder (off by default) writes every fight and trip event into the save; Export playtest log gives a .json file to share.
+  *Done when:* the real descent to floor 50 has been played through (with gear, elements, scouting) and the follow-ups below are closed. The harness now covers gear, relics, elements and potions too (`python3 tools/playtest.py --geared`, January 2027; § 6 "Geared run"). Left: task 123, the balance question that run raised. For the hand playthrough, Menu > Playtest recorder (off by default) writes every fight and trip event into the save; Export playtest log gives a .json file to share.
+
+- [ ] **123. Decide: is the geared Deep Hollow too easy?** — the geared run (§ 6) shows a fully kitted party needs 20-50 fewer levels below floor 50. An epic party clears floor 100 at level 80 and a legendary one at level 50 (78 without potions), while the Deep Hollow was built for level 150 (task 93). Common, uncommon and rare parties stay walled in the 80s and 90s even geared, as intended. Potions are the biggest lever: grade-5 potions in every slot alone take a level-80 legendary party from a 17% to a 100% win on floor 100. Options: keep it (gear and potions are the reward for preparing), soften grade 4-5 potions or the number of potion slots, or let deep-floor threat grow faster. *Needs Mukul.*  *Done when:* decided, and any change re-checked with `--geared`.
 
 ### Web portals — CrazyGames, Poki, MSN Games and similar sites; opt-in reward ads and small banners only
 
@@ -657,6 +659,41 @@ so this overstates the grind a little.
    step, deeper depths pay more: 0.6 / 0.8 / 1 / 1.3 / 1.7). Result for floor 50: common ~217 runs (~144 real hours),
    rare ~273 (~182 h), legendary ~220 (~147 h): about a week of continuous dungeon time for any rarity (live mode keeps parties
    working while the page is closed), instead of months.
+
+### Geared run (January 2027)
+
+`python3 tools/playtest.py --geared --rarity R --trials 16` compares the bare party with the kit a well-prepared player has at
+that depth (`KIT` in the script): Armory gear of the tier they can buy, merge or find; one relic per slot that fits the class,
+at level 10 of its stars, with its elemental mod on the floor's weakness; attunement and one spell of that element at the
+mastery cap (3 stars and up); potions of the lab's grade in every potion slot; scouted. Below floor 85 a 5-star legendary wears
+ego relics, which opens levels 101-150. Cells are the minimum party level, bare → geared (">100": not winnable at the cap).
+
+| Floor | Kit (armory / relics / potions) | Element | Common | Uncommon | Rare | Epic | Legendary |
+|---|---|---|---|---|---|---|---|
+| 10 | T1 / common 1★ / G1 | water | 11 → 6 | 11 → 5 | 10 → 4 | 6 → 1 | 1 → 1 |
+| 20 | T2 / uncommon 2★ / G2 | wind | 23 → 11 | 24 → 12 | 18 → 11 | 11 → 8 | 11 → 3 |
+| 30 | T3 / rare 3★ / G3 | earth | 29 → 13 | 30 → 17 | 25 → 14 | 21 → 11 | 11 → 6 |
+| 40 | T3 / rare 4★ / G3 | fire | 50 → 25 | 50 → 25 | 41 → 25 | 31 → 25 | 28 → 21 |
+| 50 | T3 / rare 4★ / G3 | fire | 50 → 29 | 43 → 25 | 40 → 25 | 31 → 23 | 22 → 11 |
+| 60 | T4 / epic 4★ / G4 | wind | 70 → 31 | 69 → 31 | 51 → 30 | 36 → 25 | 31 → 22 |
+| 70 | T4 / epic 5★ / G4 | wind | >100 → 50 | >100 → 50 | 98 → 50 | 80 → 38 | 50 → 31 |
+| 80 | T4 / epic 5★ / G4 | fire | >100 → 80 | >100 → 71 | >100 → 50 | 83 → 46 | 50 → 31 |
+| 85 | T4 / epic 5★ / G4 | fire | >100 → >100 | >100 → >100 | >100 → 93 | >100 → 80 | 87 → 50 |
+| 90 | T5 / legendary 5★ / G5 (ego relics once a legendary has 5★) | water | >100 → 82 | >100 → 80 | >100 → 80 | >100 → 56 | 78 → 47 |
+| 95 | T5 / legendary 5★ / G5 (ego relics once a legendary has 5★) | water | >100 → >100 | >100 → >100 | >100 → >100 | >100 → 75 | 88 → 46 |
+| 100 | T5 / legendary 5★ / G5 (ego relics once a legendary has 5★) | fire | >100 → >100 | >100 → >100 | >100 → >100 | >100 → 80 | >100 → 50 |
+
+What it shows:
+
+1. **Down to floor 50 the kit is worth 10-20 levels** (common 50 → 29, rare 40 → 25, legendary 22 → 11 for floor 50).
+2. **Below floor 50 it is worth 20-50 levels.** An epic party clears floor 100 at level 80 and a legendary one at level 50,
+   while the Deep Hollow was built for level 150. (At level 50 a legendary has 4 stars, so it cannot wear ego relics yet:
+   the legendary relics, gear, element and potions are enough.) Common, uncommon and rare parties stay walled in the 80s and 90s even geared.
+   Whether that is too easy is task 123.
+3. **Potions are the biggest single lever, relics next.** On floor 100 a level-80 legendary party wins 17% bare; with only the
+   kit's relics 67%, only the element 17%, only the gear 0%, only the potions 100%.
+4. **Required levels bunch at 25, 50 and 80.** Those are the star levels: a star raises every stat, adds a potion slot and two
+   mastery levels, so a kitted party's requirement snaps to them.
 
 ### Tables (floors 1, 5, 10 ... 50; run with `--step 1` for every floor)
 
