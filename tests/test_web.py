@@ -455,3 +455,20 @@ class TestLeavePartyRequest(unittest.TestCase):
         out = se.call("grind", {"pid": pid, "depth": 1})                     # a party left short says why it cannot go out
         self.assertFalse(out["ok"])
         self.assertIn("must be full", out["error"])
+
+
+class TestSvgAvatarSizes(unittest.TestCase):
+    """Roadmap 113: the SVG slime at every size: full on the card, pull reveal and Memorial; light in lists and small faces."""
+    WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
+
+    def test_wiring(self):
+        app = open(os.path.join(self.WEB, "app.js"), encoding="utf-8").read()
+        svg = open(os.path.join(self.WEB, "avatar-svg.js"), encoding="utf-8").read()
+        self.assertIn("function renderLight(c)", svg)
+        self.assertIn("return { render, renderLight,", svg)
+        self.assertNotIn("url(#", svg[svg.index("function renderLight"):svg.index("return { render, renderLight")])   # no gradients in the light one
+        self.assertIn("/(^|\\s)(sm|xs|list)(\\s|$)/.test(cls)", app)                  # small avatars and colony cards -> light SVG
+        self.assertIn("SVG_AV.renderLight(svgCfg(s))", app)
+        self.assertIn("${pullAvatar(s)}<div class=\"nm\">", app)                         # the pull reveal
+        self.assertIn("${figure(s, 'list')}", app)                                          # colony cards
+        self.assertIn('<span class="ghostsvg">', app)                                       # the Memorial Pond

@@ -79,8 +79,6 @@ ROADMAP: List[Dict[str, object]] = [
          text="Reward ads only (Poki allows no other ads in a game); ask Poki first whether a game without ad breaks is accepted."),
     dict(id=122, group="Web portals", title="MSN Games and other portals", status="planned",
          text="Through a distributor such as Playgama (MSN and many other sites), with the same gentle-ad rules."),
-    dict(id=113, group="Avatars and checks", title="SVG avatar everywhere it fits", status="planned",
-         text="The layered SVG slime on the pull reveal, the Memorial and party faces, with a light version for lists."),
     dict(id=114, group="Avatars and checks", title="SVG avatar polish", status="planned",
          text="Hybrid hat features, more faces, optional motion, and a check of every hybrid and mastery mark on a real card."),
     dict(id=116, group="Avatars and checks", title="Phone checks", status="planned",

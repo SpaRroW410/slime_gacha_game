@@ -140,5 +140,16 @@ const SVG_AV = (() => {
       <g class="l-stars">${stars(c, m)}</g>
     </svg>`;
   }
-  return { render, classes: Object.keys(C), rarities: Object.keys(R), emotions: Object.keys(FACE) };
+  /* The light version for lists and small faces: flat colours, no gradients or ids, no sparkles, star ring, marks or weapon;
+     the rarity ring, the body, the face and the class hat stay, so a colony of 200 draws quickly. */
+  function renderLight(c) {
+    const m = R[c.rarity] || R.common, k = C[c.cls] || C.barbarian, sleepy = c.emotion === 'sleeping';
+    const trim = c.capstone ? '#fde047' : c.stage >= 2 ? '#e2e8f0' : '#94a3b8';
+    return `<svg viewBox="0 0 200 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" class="slime-svg light" role="img" aria-label="${c.cls} slime">`
+      + `<circle cx="100" cy="100" r="80" fill="${m.bg1}" stroke="${m.border}" stroke-width="${c.rarity === 'legendary' || c.rarity === 'epic' ? 9 : 6}"/>`
+      + `<g transform="translate(100 148) scale(1 ${sleepy ? 0.9 : 1}) translate(-100 -148)"><path d="M52 126C52 75 76 62 100 62C124 62 148 75 148 126C148 145 130 148 100 148C70 148 52 145 52 126Z" fill="${k[1]}" stroke="${k[2]}" stroke-width="3"/>`
+      + `<ellipse cx="78" cy="84" rx="13" ry="7" transform="rotate(-25 78 84)" fill="#fff" opacity=".45"/></g>`
+      + (FACE[c.emotion] || FACE.happy) + (HAT[c.cls] ? HAT[c.cls](trim) : '') + '</svg>';
+  }
+  return { render, renderLight, classes: Object.keys(C), rarities: Object.keys(R), emotions: Object.keys(FACE) };
 })();
