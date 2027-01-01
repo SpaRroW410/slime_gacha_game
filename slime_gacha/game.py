@@ -70,6 +70,7 @@ class Game:
         self.wallet = ResourceManager(config.STARTING_WALLET)
         self.roster: Dict[int, Slime] = {}
         self.gacha = GachaSystem(self.wallet, self.rng)
+        self.ads = dict(day=-1, pull=0, gel=0)   # reward ads watched today (real UTC day): see ad_reward
         self.needs = NeedsEngine(self.wallet, self.rng)
         self.conflicts = ConflictEngine(self.rng)
         self.hunts = HuntSystem(self.wallet, self.rng)
@@ -280,17 +281,21 @@ class Game:
         return max(1, int(math.ceil(((self.gacha.last_free_day + 1) * 86400 - now) / 3600))) if now >= self.gacha.last_free_ts \
             else max(1, int(math.ceil((self.gacha.last_free_ts - now) / 3600)))
 
-    def pull(self, n: int = 1, pay: str = "white_gel") -> List[Slime]:
-        """pay = 'free' (1 per game day) | 'white_gel' | 'purple_gel' (10 each; purple boosts rare odds)."""
+    def pull(self, n: int = 1, pay: str = "white_gel", ad: bool = False) -> List[Slime]:
+        """pay = 'free' (1 per game day) | 'white_gel' | 'purple_gel' (10 each; purple boosts rare odds).
+        ad=True (only from ad_reward): a free single pull that leaves the daily free pull untouched."""
         before = self.wallet.get("purple_gel" if pay == "purple_gel" else "white_gel")
         if n > config.PULL_MAX_N:
             raise InvalidAction(f"Pull at most {config.PULL_MAX_N} slimes at a time.")
         if len(self.roster) + n > config.COLONY_MAX:
             raise InvalidAction(f"The colony cannot hold more than {config.COLONY_MAX} slimes: room for {max(0, config.COLONY_MAX - len(self.roster))} more.")
-        if pay == "free" and not self.free_pull_available():
+        if pay == "free" and not ad and not self.free_pull_available():
             raise InvalidAction("You already used today's free pull (it resets at midnight UTC).")
+        kept = (self.gacha.last_free_day, self.gacha.last_free_ts)
         new = self.gacha.pull(n, pay, self.real_day())
-        if pay == "free":
+        if ad:
+            self.gacha.last_free_day, self.gacha.last_free_ts = kept          # the daily free pull stays as it was
+        elif pay == "free":
             self.gacha.last_free_ts = self.clock_fn()
         back = self.buildings.hatch_refund()
         if back and pay != "free":
@@ -304,6 +309,34 @@ class Game:
         self._xp("pull", config.KEEPER_XP["pull"] * len(new))
         self.journal.extend(story.check(self))
         return new
+
+    # ---- opt-in reward ads (portal builds; roadmap 112) -------------------------------------------------------
+    def ads_today(self) -> dict:
+        """The reward ads still on offer today (real UTC day), for the buttons."""
+        a = self.ads if self.ads.get("day") == self.real_day() else dict(pull=0, gel=0)
+        return dict(pull=max(0, config.AD_PULLS_PER_DAY - a.get("pull", 0)), gel=max(0, config.AD_GEL_PER_DAY - a.get("gel", 0)),
+                    gel_amount=config.AD_GEL_AMOUNT)
+
+    def ad_reward(self, kind: str):
+        """Grant one reward for an ad the player chose to watch and that finished. kind = 'pull' (an extra free pull, returns the
+        new slimes) or 'gel' (a little white gel, returns a message). Capped per real day; over the cap nothing is given."""
+        day = self.real_day()
+        if self.ads.get("day") != day:
+            self.ads = dict(day=day, pull=0, gel=0)
+        left = self.ads_today()
+        if kind == "pull":
+            if not left["pull"]:
+                raise InvalidAction("Today's extra free pull from an ad is used up (it comes back at midnight UTC).")
+            new = self.pull(1, "free", ad=True)                     # raises (and counts nothing) when the colony is full
+            self.ads["pull"] += 1
+            return new
+        if kind == "gel":
+            if not left["gel"]:
+                raise InvalidAction("No more gel from ads today (it comes back at midnight UTC).")
+            self.wallet.add("white_gel", config.AD_GEL_AMOUNT)
+            self.ads["gel"] += 1
+            return f"Thanks for watching: +{config.AD_GEL_AMOUNT} white gel."
+        raise InvalidAction("Unknown ad reward.")
 
     # ---- time: turn-based or live (wall clock, dilated) ----------------------------------------------------
     @property
@@ -4754,7 +4787,7 @@ class Game:
                     bonds=[[*sorted(k), round(v, 2)] for k, v in self.social.bonds.items()],
                     discovered=sorted(self.library.discovered),
                     parties=self.parties.to_dict(), graveyard=self.graveyard, departed=self.departed[-50:], memorials=sorted(self.memorials)[-50:], feast=self.feast,
-                    wallet=self.wallet.to_dict(), gacha=self.gacha.to_dict(),
+                    wallet=self.wallet.to_dict(), gacha=self.gacha.to_dict(), ads=dict(self.ads),
                     slimes=[s.to_dict() for s in self.slimes()],
                     conflicts=[c.to_dict() for c in self.conflicts.conflicts],
                     conflict_next=self.conflicts._next,
@@ -4777,7 +4810,7 @@ class Game:
     _SAVE_SHAPE = dict(tick=int, seed=(int, type(None)), wallet=dict, gacha=dict, parties=dict, slimes=list, buildings=(dict, type(None)),
                        delves=dict, intel=dict, keeper=(dict, type(None)), pantry=dict, journal=list, graveyard=list, conflicts=list,
                        bonds=list, bounties=list, expeditions=list, stranded=list, inventory=dict, plans=dict, construction=dict, chapters=list, pending_battle=(dict, type(None)),
-                       sacrifices=int, sacrifices_tracked=bool, milestones=dict)
+                       sacrifices=int, sacrifices_tracked=bool, milestones=dict, ads=(dict, type(None)))
 
     @classmethod
     def check_save(cls, d) -> None:
@@ -4831,6 +4864,8 @@ class Game:
         for sysobj in (g.gacha, g.needs, g.hunts, g.battles, g.academy, g.library, g.buildings):
             sysobj.wallet = g.wallet
         g.gacha.load(d.get("gacha", {}))
+        a = d.get("ads") or {}
+        g.ads = dict(day=int(a.get("day", -1)), pull=int(a.get("pull", 0)), gel=int(a.get("gel", 0)))
         g.buildings.load(d.get("buildings"))
         if "reliquary" not in (d.get("buildings") or {}):         # saves from before the Reliquary: relic work happened at the Armory
             g.buildings.levels["reliquary"] = g.buildings.level("armory")

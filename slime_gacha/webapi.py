@@ -383,6 +383,7 @@ def snapshot(g: Game) -> dict:
         battle_end=_take_battle_end(g),
         tick=g.tick_count, day=g.day, wallet=g.wallet.to_dict(), party_size=g.parties.size,
         free_pull=dict(available=g.free_pull_available(), hours=g.hours_to_free_pull()),
+        ads=g.ads_today(),
         potions=dict(stock=[dict(kind=k.split(':')[0], grade=int(k.split(':')[1]), n=n) for k, n in sorted(g.potions.items())],
                      kinds=[dict(key=p.key, name=p.name, emoji=p.emoji, effect=p.effect, herbs=list(p.herbs),
                                  costs=[potions_mod.cost(p.key, i + 1) for i in range(5)])
@@ -556,6 +557,16 @@ def _i(args: dict, key: str, default: Optional[int] = None) -> int:
 @command("state")
 def _state(g, a):
     return [], {}
+
+
+@command("ad_reward")
+def _ad_reward(g, a):
+    """Called by the web ad module only after a reward ad the player chose has finished (roadmap 112)."""
+    out = g.ad_reward(str(a.get("kind", "")))
+    if isinstance(out, str):
+        return [out], {}
+    return ([f"Thanks for watching: pulled {s.name} the {s.arch.name} ({s.rarity}, {s.star_str()})" for s in out],
+            dict(pulled=[slime_view(g, s) for s in out]))
 
 
 @command("pull")

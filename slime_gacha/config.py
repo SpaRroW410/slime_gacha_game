@@ -25,6 +25,11 @@ MATERIAL_OF = {"common": "scrap", "uncommon": "alloy", "rare": "crystal", "epic"
 PULL_BULK_N, PULL_BULK_DISCOUNT = 10, 0.10     # pulling 10 or more at once costs 10% less
 GEL_MERGE = 100         # white gel that fuse into one purple gel
 PULL_COST = 10          # of white OR purple gel per single pull
+# Opt-in reward ads (web portal builds only; roadmap 112). Counted per real UTC day, like the free pull. Everything they give is
+# also earnable without ads, and a failed or blocked ad changes nothing.
+AD_PULLS_PER_DAY = 1       # an extra free pull
+AD_GEL_PER_DAY = 4         # small white gel gifts
+AD_GEL_AMOUNT = 25
 PURPLE_RARITY_BOOST = 5.0 # multiplies rare/epic/legendary weights when paying with purple gel
 DAY_TICKS = 24          # one game day; one free pull per day
 FOOD_NUTRITION = 50     # food need restored per Food item
