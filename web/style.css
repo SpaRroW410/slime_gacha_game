@@ -198,7 +198,7 @@ th { color: var(--mute); font-weight: 600; font-size: .78rem; text-transform: up
 .floor.boss { border-left-color: var(--bad); } .floor.now { border-left-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .warnbox { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); padding: 8px 10px; border-radius: 10px; font-size: .88rem; }
 .dangerbox { border: 1px solid var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); padding: 8px 10px; border-radius: 10px; font-size: .88rem; }
-.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(92px, 100%), 1fr)); gap: 6px; }
 .kv div { background: var(--card2); border-radius: 9px; padding: 5px 8px; text-align: center; } .kv b { display: block; font-size: 1.05rem; } .kv span { font-size: .7rem; color: var(--mute); text-transform: uppercase; }
 #toasts { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 80; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: min(92vw, 560px); }
 .toast { background: var(--card); border: 1px solid var(--accent); padding: 8px 14px; border-radius: 12px; box-shadow: var(--shadow); animation: slide .2s ease-out; pointer-events: none; }
